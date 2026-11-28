@@ -1,0 +1,101 @@
+--- previous lambda
++++ updated lambda
+@@ -20,6 +20,7 @@
+ static bool persisted_offsets_checked = false;
+ static float persisted_off_anchor = 0.0f;
+ static uint32_t persist_last_commit_ms = 0;
++static const char *last_persist_status = nullptr;
+ static uint32_t persist_stable_off_since = 0;
+ static uint32_t persist_stable_on_since[4] = {0,0,0,0};
+ static uint32_t last_offset_save[4] = {0, 0, 0, 0};
+@@ -158,7 +159,7 @@
+ if (!offsets_loaded) {
+   persisted_off_anchor = id(touch_persisted_off_anchor);
+   persisted_offsets_pending = std::isfinite(persisted_off_anchor) &&
+-      persisted_off_anchor > 100.0f && persisted_off_anchor < 100000.0f;
++      persisted_off_anchor > 100.0f && persisted_off_anchor < 99999.0f;
+   // An older release has no stored OFF anchor: do not trust its unpaired offsets.
+   if (persisted_offsets_pending) {
+     const float stored[4] = {0.0f, id(touch_offset_level_1), id(touch_offset_level_2), id(touch_offset_level_3)};
+@@ -316,7 +317,9 @@
+   }
+ }
+ if (current_relay != relay_state) {
++  id(touch_persistence_status) = current_relay ? "Waiting for OFF" : "Waiting for verified OFF";
+   relay_state = current_relay;
++  persist_stable_off_since = 0;
+   // v62: OFF uses bounded calibration after relay settling.
+   // Never restore a stale OFF reference immediately after relay noise.
+   if (relay_state == 0) {
+@@ -508,6 +511,7 @@
+     rebound_guard_until = now + 200;
+     off_fast_background = true;
+     off_fast_background_since = now;
++    persist_stable_off_since = now;
+     id(touch_baseline) = references[0];
+     id(touch_signal) = smooth - references[0];
+     id(touch_state_code) = 0;
+@@ -533,10 +537,10 @@
+     if (!persisted_offsets_checked) {
+       persisted_offsets_checked = true;
+       const float diff = fabsf(center_estimate - persisted_off_anchor);
+-      if (!persisted_offsets_pending || diff > 35.0f) {
++      if (persisted_offsets_pending && diff > 35.0f) {
+         for (int k = 1; k < 4; ++k) learned_valid[k] = false;
+         ESP_LOGW("touch_persist", "STORED_REJECT off=%.1f stored=%.1f diff=%.1f", center_estimate, persisted_off_anchor, diff);
+-      } else {
++      } else if (persisted_offsets_pending) {
+         ESP_LOGI("touch_persist", "STORED_ACCEPT off=%.1f stored=%.1f diff=%.1f", center_estimate, persisted_off_anchor, diff);
+       }
+       persisted_offsets_pending = false;
+@@ -1242,6 +1246,10 @@
+ // waiting 24 hours. Routine refinements retain the conservative daily gate.
+ // A snapshot always carries the OFF anchor and all compatible stored levels.
+ // ESPHome preferences performs the physical flash flush asynchronously.
++const char *persist_status = relay_state != 0 ? "Waiting for OFF" :
++    !valid[0] ? "Waiting for verified OFF" : state != 0 || hand_marked ? "Waiting for idle" :
++    persist_stable_off_since == 0 || now - persist_stable_off_since < 600000UL ? "Waiting for 10 minute OFF interval" :
++    "Waiting for quiet OFF signal";
+ if (relay_state == 0 && state == 0 && valid[0] &&
+     persist_stable_off_since != 0 &&
+     now - persist_stable_off_since >= 600000UL &&
+@@ -1250,7 +1258,7 @@
+   const float off = references[0];
+   const float old_off = id(touch_persisted_off_anchor);
+   const bool stored_anchor_valid = std::isfinite(old_off) &&
+-      old_off > 100.0f && old_off < 100000.0f;
++      old_off > 100.0f && old_off < 99999.0f;
+   const bool prior_paired = stored_anchor_valid && fabsf(old_off - off) <= 35.0f;
+   const float stored[4] = {0.0f, id(touch_offset_level_1),
+                             id(touch_offset_level_2), id(touch_offset_level_3)};
+@@ -1282,6 +1290,9 @@
+   const bool initial_save = initial_off || has_new_level;
+   const bool routine_due = persist_last_commit_ms == 0 &&
+       now - boot_time >= 86400000UL;
++  persist_status = !changed ? "No meaningful calibration change" :
++      !routine_due && !initial_save ? "Waiting for routine update interval" :
++      !has_verified_on && !initial_save ? "Waiting for verified ON offset" : "Snapshot eligible";
+   if (changed && (initial_save || (routine_due && has_verified_on))) {
+     id(touch_persisted_off_anchor) = off;
+     id(touch_offset_level_1) = next[1];
+@@ -1293,7 +1304,19 @@
+              next[1], next[2], next[3]);
+     // Only routine updates consume the once-per-boot daily allowance.
+     if (!initial_save) persist_last_commit_ms = now;
+-  }
++    if (initial_save) id(touch_initial_snapshots)++;
++    else id(touch_routine_snapshots)++;
++    persist_status = "Snapshot queued";
++  }
++}
++id(touch_persistence_status) = persist_status;
++// Rate-limit status logs; the web sensor always reflects the latest state.
++static uint32_t last_persist_status_log = 0;
++if (last_persist_status != persist_status &&
++    (last_persist_status == nullptr || now - last_persist_status_log >= 60000UL)) {
++  ESP_LOGI("touch_persist", "STATUS %s", persist_status);
++  last_persist_status = persist_status;
++  last_persist_status_log = now;
+ }
+ id(touch_baseline) = reference;
+ id(touch_signal) = smooth - reference;

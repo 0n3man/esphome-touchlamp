@@ -1,0 +1,81 @@
+--- /tmp/lam	2026-11-27 13:02:52.616035815 +0000
++++ /tmp/lamnew	2026-11-27 13:03:08.192613970 +0000
+@@ -132,6 +132,12 @@
+ static uint8_t onset_samples = 0;
+ static int8_t onset_sign = 0;
+ static uint32_t onset_first_at = 0;
++// Passive old-onset observation; never enters a gesture state or backdates timing.
++static uint32_t shadow_start = 0, shadow_last = 0;
++static int8_t shadow_sign = 0;
++static uint8_t shadow_relay = 255;
++static float shadow_peak = 0;
++static uint32_t onset_delay_ms = 0;
+ static uint32_t last_v50_log = 0;
+ static uint32_t median_stable_since = 0;
+ static float median_stable_anchor = 0.0f;
+@@ -1011,9 +1017,35 @@
+     const float training_touch_gate = fmaxf(85.0f, ON * 1.5f);
+     const bool strong_training_touch = training &&
+         magnitude >= training_touch_gate;
+-    const bool onset_allowed = onset_eligible && (!training || strong_training_touch) &&
++    const bool old_onset_allowed = onset_eligible && (!training || strong_training_touch) &&
+         (!off_early_pending || (magnitude >= fmaxf(160.0f, id(bs_off_min_peak).state) &&
+           fabsf(raw-reference) >= fmaxf(160.0f, id(bs_off_min_peak).state)));
++    const float minimum_onset = relay_state == 0
++        ? fmaxf(id(bs_off_min_peak).state, candidate_sign > 0 ? (float) ${minimum_touch_peak_positive} : (float) ${minimum_touch_peak_negative})
++        : id(bs_on_min_peak).state;
++    const bool onset_allowed = old_onset_allowed && magnitude >= minimum_onset;
++    // Observe contiguous old-eligible samples only. Weak completed excursions
++    // still supply advisory rejected peaks, without locking the touch engine.
++    if (shadow_start && (shadow_relay != relay_state || now-shadow_last > 100 ||
++        (old_onset_allowed && shadow_sign != candidate_sign) || !old_onset_allowed)) {
++      const uint32_t span = shadow_last-shadow_start+50;
++      if (!old_onset_allowed && shadow_relay == relay_state && now-shadow_last <= 100 &&
++          span >= (id(touch_double_tap_required).state ? 150U : (uint32_t) ${minimum_gesture_ms}) &&
++          span <= 3000 && shadow_peak < minimum_onset &&
++          (relay_state != 0 || (id(touch_power_on_enabled).state && span < (id(touch_double_tap_required).state ? 1200U : (uint32_t) ${short_touch_ms})))) {
++        auto &pos = advisory_pos[relay_state][1];
++        auto &count = advisory_count[relay_state][1];
++        advisory_peaks[relay_state][1][pos] = shadow_peak;
++        pos = (pos+1)%64;
++        if (count<64) ++count;
++      }
++      shadow_start = 0;
++    }
++    if (old_onset_allowed) {
++      if (!shadow_start) { shadow_start=now; shadow_sign=candidate_sign; shadow_relay=relay_state; shadow_peak=0; }
++      shadow_last=now;
++      shadow_peak=fmaxf(shadow_peak,magnitude);
++    }
+     if (onset_allowed) {
+       if (onset_samples == 0 || onset_sign != candidate_sign) {
+         onset_samples = 1;
+@@ -1037,6 +1069,9 @@
+       state = 1;
+       // Count from first qualifying sample, not the second one.
+       state_time = onset_first_at;
++      onset_delay_ms = shadow_start ? onset_first_at-shadow_start : 0;
++      shadow_start = 0;
++      ESP_LOGI("touch_onset", "ONSET_THRESHOLD relay=%u dir=%s minimum=%.1f delay_ms=%lu", (unsigned)relay_state, candidate_sign>0?"POS":"NEG", minimum_onset, (unsigned long)onset_delay_ms);
+       onset_samples = 0;
+       onset_sign = 0;
+       onset_first_at = 0;
+@@ -1363,7 +1398,9 @@
+         double_rise_samples = 0;
+       }
+       const float rise = (raw - double_valley_raw) * (float)sign;
+-      const float second_gate = fmaxf(40.0f, ON * 0.75f);
++      const float second_gate = fmaxf(fmaxf(40.0f, ON * 0.75f), relay_state == 0
++          ? fmaxf(id(bs_off_min_peak).state, sign > 0 ? (float) ${minimum_touch_peak_positive} : (float) ${minimum_touch_peak_negative})
++          : id(bs_on_min_peak).state);
+       // The 100ms cooldown and two-sample rise are both required.
+       if ((int32_t)(now - cooldown_until) >= 0 &&
+           rise >= second_gate) {
+@@ -1374,6 +1411,7 @@
+           peak = fmaxf(rise, (smooth - touch_origin) * sign);
+           state = 1;
+           state_time = double_rise_first_at;
++          onset_delay_ms = 0; // raw-valley fast path has no comparable filtered onset
+           candidate_dip_since = 0;
+           second_tap_latched = true;
+           second_tap_gap = double_rise_first_at - pending_short_at;

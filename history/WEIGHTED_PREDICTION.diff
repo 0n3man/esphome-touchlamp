@@ -1,0 +1,72 @@
+--- baseline
++++ candidate
+@@ -17,6 +17,12 @@
+ static bool learned_valid[4] = {false, false, false, false};
+ static bool offsets_loaded = false;
+ static bool transition_pending = false;
++static bool same_ready_logged = false;
++static uint32_t calibration_ready_age = 0;
++static bool absolute_l3_valid = false;
++static float absolute_l3 = 0.0f;
++static bool prediction_compare_pending = false;
++static float prediction_offset = 0.0f, prediction_weighted = 0.0f;
+ static uint8_t transition_from = 255;
+ static const char *transition_method = "recovery";
+ static bool persisted_offsets_pending = false;
+@@ -355,6 +361,9 @@
+   id(touch_persistence_status) = current_relay ? "Waiting for OFF" : "Waiting for verified OFF";
+   transition_from = relay_state;
+   transition_pending = true;
++  same_ready_logged = false;
++  calibration_ready_age = 0;
++  prediction_compare_pending = false;
+   transition_method = "recovery";
+   relay_state = current_relay;
+   persist_stable_off_since = 0;
+@@ -381,7 +390,15 @@
+   }
+   if (relay_state > 0 && relay_state < 4 && !valid[relay_state] && valid[0] && learned_valid[relay_state]) {
+     const float offset = learned_offset[relay_state];
+-    references[relay_state] = references[0] + offset;
++    const float offset_prediction = references[0] + offset;
++    references[relay_state] = offset_prediction;
++    if (relay_state == 3) {
++      if (absolute_l3_valid) references[relay_state] = 0.8f * absolute_l3 + 0.2f * offset_prediction;
++      prediction_offset = offset_prediction;
++      prediction_weighted = references[relay_state];
++      prediction_compare_pending = true;
++      ESP_LOGI("touch_predict", "PREDICT relay=3 absolute_valid=%d absolute=%.1f offset=%.1f weighted=%.1f", (int)absolute_l3_valid, absolute_l3, prediction_offset, prediction_weighted);
++    }
+     valid[relay_state] = true;
+     provisional_reference[relay_state] = true;
+     ESP_LOGI("touch_adapt", "PROVISIONAL_LEARNED relay=%u off=%.1f offset=%.1f ref=%.1f",
+@@ -832,6 +849,16 @@
+           // Slow tracking prevents normal drift from accumulating,
+           // while touch-sized excursions freeze the reference.
+           reference += 0.05f * (window_center - reference);
++          if (relay_state == 3 && !hand_marked && now - relay_changed_at >= 10000 &&
++              now - median_stable_since >= 3000 && window_spread <= 30.0f &&
++              fabsf(smooth - window_center) <= 20.0f) {
++            absolute_l3 = window_center;
++            absolute_l3_valid = true;
++            if (prediction_compare_pending) {
++              ESP_LOGI("touch_predict", "PREDICT_CHECK relay=3 age_ms=%lu center=%.1f offset_error=%.1f weighted_error=%.1f", (unsigned long)(now-relay_changed_at), window_center, fabsf(window_center-prediction_offset), fabsf(window_center-prediction_weighted));
++              prediction_compare_pending = false;
++            }
++          }
+           if (relay_state > 0 && valid[0] && learned_valid[relay_state] &&
+               now - relay_changed_at >= 10000 &&
+               (last_offset_save[relay_state] == 0 || now - last_offset_save[relay_state] >= 60000)) {
+@@ -880,6 +907,12 @@
+         candidate_sign == last_accepted_sign || opposite_ready;
+     const bool relay_quiet_ok = now - relay_changed_at >=
+         (uint32_t) ${v42_relay_quiet_ms};
++    if (transition_pending && calibration_ready_age == 0) calibration_ready_age = now-relay_changed_at;
++    if (transition_pending && !same_ready_logged && gap_ok && relay_quiet_ok &&
++        (int32_t)(now - rebound_guard_until) >= 0) {
++      ESP_LOGI("touch_ready_detail", "SAME_READY from=%u to=%u elapsed_ms=%lu calibration_cooldown_ms=%lu opposite_ready=%d method=%s", (unsigned)transition_from, (unsigned)relay_state, (unsigned long)(now-relay_changed_at), (unsigned long)calibration_ready_age, (int)opposite_ready, transition_method);
++      same_ready_logged = true;
++    }
+     if (transition_pending && gap_ok && relay_quiet_ok && opposite_ready &&
+         (int32_t)(now - rebound_guard_until) >= 0) {
+       ESP_LOGI("touch_ready", "TOUCH_READY from=%u to=%u elapsed_ms=%lu method=%s training=%d",

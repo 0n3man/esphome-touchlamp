@@ -1,0 +1,48 @@
+alias: BS Lamp - Baseline Experiment
+description: Normal touch power-on brightness and zero, one, two brightness steps.
+triggers:
+  - trigger: time_pattern
+    minutes: '/30'
+  - trigger: state
+    entity_id: sensor.geothermal_heat_pump_indoor_blower_speed
+    for: '00:01:00'
+conditions: []
+actions:
+  - variables:
+      dwell: 60
+  - repeat:
+      for_each: [0, 1, 2]
+      sequence:
+        - variables:
+            steps: '{{ repeat.item }}'
+        - action: light.turn_off
+          target:
+            entity_id: light.family_room_bs_side_touch_lamp_lamp_control
+        - delay:
+            seconds: '{{ dwell }}'
+        - action: light.turn_on
+          target:
+            entity_id: light.family_room_bs_side_touch_lamp_lamp_control
+          data:
+            brightness_pct: 99
+        - delay:
+            seconds: '{{ dwell }}'
+        - if:
+            - condition: template
+              value_template: '{{ steps | int > 0 }}'
+          then:
+            - repeat:
+                count: '{{ steps | int }}'
+                sequence:
+                  - action: button.press
+                    target:
+                      entity_id: button.family_room_bs_side_touch_lamp_brightness_step
+                  - delay:
+                      seconds: '{{ dwell }}'
+  - action: light.turn_off
+    target:
+      entity_id: light.family_room_bs_side_touch_lamp_lamp_control
+  - delay:
+      seconds: '{{ dwell }}'
+mode: single
+max_exceeded: silent

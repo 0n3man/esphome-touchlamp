@@ -1,0 +1,75 @@
+--- previous lambda
++++ updated lambda
+@@ -1333,6 +1333,41 @@
+   }
+ }
+ id(touch_persistence_status) = persist_status;
++// Read-only RAM diagnostics, using the same eligibility predicates as persistence.
++static uint32_t last_calibration_diag = 0;
++if (now - last_calibration_diag >= 1000UL) {
++  last_calibration_diag = now;
++  char buf[96];
++  std::string learned, pending;
++  const float anchor = id(touch_persisted_off_anchor);
++  const bool anchor_valid = std::isfinite(anchor) && anchor > 100.0f && anchor < 99999.0f;
++  const float saved[4] = {0.0f, id(touch_offset_level_1), id(touch_offset_level_2), id(touch_offset_level_3)};
++  if (valid[0]) {
++    snprintf(buf, sizeof(buf), "OFF %.1f (verified)", references[0]);
++    learned = buf;
++    if (!anchor_valid) pending = "OFF";
++  } else learned = "OFF not verified";
++  for (int k = 1; k < 4; ++k) {
++    const bool usable = learned_valid[k] && std::isfinite(learned_offset[k]) &&
++        fabsf(learned_offset[k]) >= 1.0f && fabsf(learned_offset[k]) < 5000.0f;
++    const bool verified = usable && persist_stable_on_since[k] != 0;
++    const bool stored = anchor_valid && std::isfinite(saved[k]) &&
++        fabsf(saved[k]) >= 1.0f && fabsf(saved[k]) < 5000.0f;
++    if (usable) snprintf(buf, sizeof(buf), "; L%d %.1f (%s)", k, learned_offset[k],
++        verified ? (stored ? "verified" : "pending save") :
++        (persisted_offsets_pending ? "restore pending" : "restored"));
++    else snprintf(buf, sizeof(buf), "; L%d not learned", k);
++    learned += buf;
++    if (verified && !stored) {
++      snprintf(buf, sizeof(buf), "L%d", k);
++      if (!pending.empty()) pending += ", ";
++      pending += buf;
++    }
++  }
++  id(touch_learned_diagnostic) = learned;
++  id(touch_pending_diagnostic) = pending.empty() ? "None" : pending;
++}
++
+ // Rate-limit status logs; the web sensor always reflects the latest state.
+ static uint32_t last_persist_status_log = 0;
+ if (last_persist_status != persist_status &&
+
+--- previous YAML outside engine
++++ updated YAML outside engine
+@@ -1,4 +1,12 @@
+ globals:
++- id: touch_learned_diagnostic
++  type: std::string
++  restore_value: false
++  initial_value: '"Waiting for calibration"'
++- id: touch_pending_diagnostic
++  type: std::string
++  restore_value: false
++  initial_value: '"Waiting for calibration"'
+ - id: touch_persistence_status
+   type: std::string
+   restore_value: false
+@@ -302,3 +310,14 @@
+     char buf[80];
+     snprintf(buf, sizeof(buf), "Initial %lu; routine %lu (this boot)", (unsigned long) id(touch_initial_snapshots), (unsigned long) id(touch_routine_snapshots));
+     return {buf};
++
++- platform: template
++  name: Calibration Learned References
++  internal: true
++  update_interval: 1s
++  lambda: return id(touch_learned_diagnostic);
++- platform: template
++  name: Calibration Pending Initial Save
++  internal: true
++  update_interval: 1s
++  lambda: return id(touch_pending_diagnostic);

@@ -1,0 +1,20 @@
+Extracted real lambda: 80582 chars
+PASS bs_lamp 1 0
+PASS bs_lamp 1 1
+PASS bs_lamp -1 0
+PASS bs_lamp -1 1
+Extracted real lambda: 80582 chars
+PASS ms_side_touch_lamp 1 0
+PASS ms_side_touch_lamp 1 1
+PASS ms_side_touch_lamp -1 0
+PASS ms_side_touch_lamp -1 1
+Extracted real lambda: 80582 chars
+PASS master_bedroom_lamp 1 0
+PASS master_bedroom_lamp 1 1
+PASS master_bedroom_lamp -1 0
+PASS master_bedroom_lamp -1 1
+Extracted real lambda: 80454 chars
+PASS comp_room_lamp 1 0
+PASS comp_room_lamp 1 1
+PASS comp_room_lamp -1 0
+PASS comp_room_lamp -1 1

@@ -1,0 +1,4 @@
+PASS bs_lamp
+PASS ms_side_touch_lamp
+PASS master_bedroom_lamp
+FAIL comp_room_lamp

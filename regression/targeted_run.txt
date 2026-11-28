@@ -1,0 +1,20 @@
+bs_lamp off_weak_long PASS actions=0
+bs_lamp off_strong_long PASS actions=1
+bs_lamp overlong_no_action PASS 
+bs_lamp overlong_shift_down PASS state=0 actions=0
+bs_lamp overlong_shift_up PASS state=0 actions=0
+ms_side_touch_lamp off_weak_long PASS actions=0
+ms_side_touch_lamp off_strong_long PASS actions=1
+ms_side_touch_lamp overlong_no_action PASS 
+ms_side_touch_lamp overlong_shift_down PASS state=0 actions=0
+ms_side_touch_lamp overlong_shift_up PASS state=0 actions=0
+master_bedroom_lamp off_weak_long PASS actions=0
+master_bedroom_lamp off_strong_long PASS actions=1
+master_bedroom_lamp overlong_no_action PASS 
+master_bedroom_lamp overlong_shift_down PASS state=0 actions=0
+master_bedroom_lamp overlong_shift_up PASS state=0 actions=0
+comp_room_lamp off_weak_long PASS actions=0
+comp_room_lamp off_strong_long PASS actions=1
+comp_room_lamp overlong_no_action PASS 
+comp_room_lamp overlong_shift_down PASS state=0 actions=0
+comp_room_lamp overlong_shift_up PASS state=0 actions=0

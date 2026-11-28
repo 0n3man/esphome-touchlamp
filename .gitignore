@@ -1,0 +1,10 @@
+secrets.yaml
+.venv/
+.esphome/
+.platformio/
+__pycache__/
+.pytest_cache/
+regression/native/generated_engine.cpp
+*.elf
+*.bin
+*.o

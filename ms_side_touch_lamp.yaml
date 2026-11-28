@@ -1,0 +1,232 @@
+esphome:
+  name: ms-side-touch-lamp
+  friendly_name: ms-side-touch-lamp
+  platformio_options:
+    build_flags:
+      - "-include esp_system.h"
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            const esp_reset_reason_t reason = esp_reset_reason();
+            const char *description = "UNKNOWN";
+            switch (reason) {
+              case ESP_RST_POWERON: description = "POWERON"; break;
+              case ESP_RST_EXT: description = "EXTERNAL"; break;
+              case ESP_RST_SW: description = "SOFTWARE"; break;
+              case ESP_RST_PANIC: description = "PANIC"; break;
+              case ESP_RST_INT_WDT: description = "INTERRUPT_WATCHDOG"; break;
+              case ESP_RST_TASK_WDT: description = "TASK_WATCHDOG"; break;
+              case ESP_RST_WDT: description = "OTHER_WATCHDOG"; break;
+              case ESP_RST_DEEPSLEEP: description = "DEEP_SLEEP"; break;
+              case ESP_RST_BROWNOUT: description = "BROWNOUT"; break;
+              case ESP_RST_SDIO: description = "SDIO"; break;
+              default: break;
+            }
+            ESP_LOGW("reset_diagnostic", "Previous reset reason: %s (%d)", description, static_cast<int>(reason));
+packages:
+  touch_engine: !include 'packages/touch_engine_adaptive.yaml'
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: arduino
+logger:
+  level: INFO
+  logs:
+    sensor: WARN
+    text_sensor: WARN
+api:
+  encryption:
+    key: !secret 'api_key'
+ota:
+  platform: esphome
+  password: !secret 'ota_password'
+wifi:
+  ssid: !secret 'wifi_ssid'
+  password: !secret 'wifi_password'
+  manual_ip:
+    static_ip: 192.168.10.116
+    gateway: 192.168.10.2
+    subnet: 255.255.255.0
+    dns1: 192.168.10.2
+  ap:
+    ssid: MS-Touch-Lamp
+    password: !secret 'wifi_password'
+web_server:
+  port: 80
+  include_internal: true
+captive_portal: null
+time:
+- platform: homeassistant
+  id: ha_time
+substitutions:
+  touch_transition: '40'
+  v50_onset_floor: '55'
+  v50_onset_ceiling: '110'
+  v50_noise_multiplier: '2.0'
+  v50_noise_margin: '25'
+  release_threshold: '35'
+  minimum_touch_peak_positive: '50'
+  minimum_touch_peak_negative: '48'
+  v42_min_gap_ms: '500'
+  v51_opposite_recovery_ms: '3000'
+  v51_noise_learning_spread_max: '35'
+  v51_noise_estimate_cap: '30'
+  v52_learning_ms: '6000'
+  v52_onset_margin: '20'
+  v52_off_floor: '65'
+  v52_on_floor: '55'
+  v52_onset_ceiling: '135'
+  v52_onset_samples: '3'
+  v43_quiet_band: '25'
+  v43_reference_drift: '10'
+  v42_relay_quiet_ms: '750'
+  rebound_quiet_ms: '450'
+  minimum_gesture_ms: '300'
+  short_touch_ms: '1000'
+  release_lag_compensation_ms: '150'
+  touch_settle_ms: '200'
+  release_confirm_ms: '200'
+  relay_restore_ms: '1200'
+  relay_learn_ms: '1800'
+  rearm_quiet_ms: '100'
+  touch_raw_scale: '500'
+  touch_double_tap_restore_mode: RESTORE_DEFAULT_OFF
+  touch_double_tap_window_ms: '2200'
+  touch_state_expression: '((id(low_level).state ? 1 : 0) | (id(high_level).state ? 2 : 0))'
+esp32_touch:
+  setup_mode: true
+  measurement_duration: 0.5ms
+binary_sensor:
+- platform: esp32_touch
+  id: touch_sensor
+  pin: GPIO5
+  threshold: 10
+  filters:
+  - delayed_on: 10ms
+  - delayed_off: 10ms
+button:
+- platform: template
+  name: brightness step
+  id: brightness_step
+  on_press:
+    then:
+      if:
+        condition:
+          and:
+          - switch.is_off: low_level
+          - switch.is_off: high_level
+        then:
+        - light.turn_on:
+            id: lamp_ctrl
+            brightness: 33%
+        else:
+          if:
+            condition:
+              and:
+              - switch.is_on: low_level
+              - switch.is_off: high_level
+            then:
+            - light.turn_on:
+                id: lamp_ctrl
+                brightness: 66%
+            else:
+              if:
+                condition:
+                  and:
+                  - switch.is_off: low_level
+                  - switch.is_on: high_level
+                then:
+                - light.turn_on:
+                    id: lamp_ctrl
+                    brightness: 100%
+                else:
+                - light.turn_on:
+                    id: lamp_ctrl
+                    brightness: 33%
+- platform: restart
+  name: restart-esp32-dim-touch
+switch:
+- platform: gpio
+  pin: GPIO7
+  id: low_level
+  inverted: true
+  internal: true
+- platform: gpio
+  pin: GPIO9
+  id: high_level
+  inverted: true
+  internal: true
+- platform: template
+  id: power
+  internal: true
+  restore_mode: RESTORE_DEFAULT_OFF
+  lambda: "if (id(low_level).state || id(high_level).state) {\n  return true;\n} else {\n  return false;\n}"
+  turn_on_action:
+  - light.turn_on:
+      id: lamp_ctrl
+      brightness: 99%
+  - lambda: ESP_LOGI("custom", "Turn on power action");
+  turn_off_action:
+  - light.turn_off:
+      id: lamp_ctrl
+  - lambda: ESP_LOGI("custom", "Turn off power action");
+- platform: template
+  name: touch disabled
+  id: touch_disabled
+  restore_mode: ALWAYS_OFF
+  optimistic: true
+output:
+- platform: template
+  type: float
+  id: output_comp
+  write_action:
+  - if:
+      condition:
+        lambda: return ((state > 0) && (state < .34));
+      then:
+      - switch.turn_on: low_level
+      - switch.turn_off: high_level
+      else:
+      - if:
+          condition:
+            lambda: return ((state >= .34) && (state < .67));
+          then:
+          - switch.turn_off: low_level
+          - switch.turn_on: high_level
+          else:
+          - if:
+              condition:
+                lambda: return ((state >= .67) && (state <= 1));
+              then:
+              - switch.turn_on: low_level
+              - switch.turn_on: high_level
+              else:
+              - if:
+                  condition:
+                    lambda: return ((state == 0) );
+                  then:
+                  - switch.turn_off: low_level
+                  - switch.turn_off: high_level
+light:
+- platform: monochromatic
+  name: Lamp Control
+  id: lamp_ctrl
+  output: output_comp
+  gamma_correct: 1
+  default_transition_length: 10ms
+  restore_mode: RESTORE_DEFAULT_OFF
+script:
+- id: touch_power_action
+  then:
+  - switch.toggle: power
+- id: touch_long_action
+  then:
+  - button.press: brightness_step
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+bluetooth_proxy:
+  active: true

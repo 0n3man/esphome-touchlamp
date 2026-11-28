@@ -1,0 +1,6 @@
+predicted 680.00 state 0
+bs_lamp exit=0
+predicted 680.00 state 0
+ms_side_touch_lamp exit=0
+predicted 680.00 state 0
+master_bedroom_lamp exit=0

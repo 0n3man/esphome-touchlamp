@@ -1,0 +1,196 @@
+--- weighted
++++ responsiveness
+@@ -107,6 +107,7 @@
+ static float last_verified_off_reference = 0.0f;
+ static bool last_verified_off_valid = false;
+ static bool off_fast_background = false;
++static bool off_early_pending = false;
+ static uint32_t off_fast_background_since = 0;
+ // Independent, robust idle-center estimate; never use a single raw dip.
+ static uint32_t low_center_since = 0;
+@@ -321,6 +322,7 @@
+                hi-lo, (int)hand_marked);
+     }
+   } else {
++    off_early_pending = false;
+     const float old_ref = references[relay_state];
+     const float old_center = id(touch_idle_center);
+     const uint8_t old_state = state;
+@@ -366,13 +368,15 @@
+   prediction_compare_pending = false;
+   transition_method = "recovery";
+   relay_state = current_relay;
++  const bool previous_off_early = off_early_pending;
++  off_early_pending = false;
+   persist_stable_off_since = 0;
+   // v62: OFF uses bounded calibration after relay settling.
+   // Never restore a stale OFF reference immediately after relay noise.
+   if (relay_state == 0) {
+     // Snapshot a genuinely verified OFF reference, never an ON reference.
+     last_verified_off_valid = valid[0] && references[0] > 0.0f;
+-    if (last_verified_off_valid) last_verified_off_reference = references[0];
++    if (last_verified_off_valid && !previous_off_early) last_verified_off_reference = references[0];
+     off_fast_background = false;
+     valid[0] = false;
+     provisional_reference[0] = false;
+@@ -550,6 +554,33 @@
+   // three seconds of post-transition samples, a quiet robust window and
+   // agreement with the saved OFF center. Do not trust the relay transient.
+   // The existing bounded OFF calibration below remains the fallback.
++  // Early OFF readiness: only a quiet, short post-transition window near
++  // a previously verified OFF reference. Never use it as a new saved anchor.
++  if (relay_state == 0 && ready && last_verified_off_valid &&
++      !id(touch_double_tap_required).state && !hand_marked &&
++      now - relay_changed_at >= 1000 && recent_count >= 16 &&
++      now - relay_changed_at < 3000) {
++    float lo = 1e6f, hi = -1e6f;
++    for (int i = 0; i < 12; ++i) {
++      const float v = recent[(recent_pos + 59 - i) % 60];
++      lo = fminf(lo, v); hi = fmaxf(hi, v);
++    }
++    if (hi-lo <= 30.0f && fabsf(lo-last_verified_off_reference) <= 35.0f &&
++        fabsf(hi-last_verified_off_reference) <= 35.0f &&
++        fabsf(raw-last_verified_off_reference) <= 35.0f) {
++      references[0] = last_verified_off_reference;
++      valid[0] = true;
++      state = 0;
++      off_early_pending = true;
++      transition_method = "off_early";
++      onset_samples = 0; onset_sign = 0; onset_first_at = 0;
++      median_stable_since = 0;
++      cooldown_until = now;
++      ESP_LOGI("touch_off_early", "OFF_EARLY_READY age_ms=%lu ref=%.1f range=%.1f", (unsigned long)(now-relay_changed_at), references[0], hi-lo);
++      id(touch_state_code) = 0;
++      return;
++    }
++  }
+   const bool off_fast_ready = relay_state == 0 && ready &&
+       last_verified_off_valid && enough_samples && !hand_marked &&
+       now - relay_changed_at >= 3000 &&
+@@ -557,6 +588,7 @@
+       fabsf(window_center - last_verified_off_reference) <= 35.0f &&
+       fabsf(smooth - window_center) <= 20.0f;
+   if (off_fast_ready) {
++    off_early_pending = false;
+     transition_method = "off_fast";
+     references[0] = last_verified_off_reference;
+     valid[0] = true;
+@@ -585,6 +617,7 @@
+       now - calibration_started_at >= 6000 && !hand_marked &&
+       fabsf(smooth - center_estimate) <= 35.0f;
+   if (off_bounded_ready) {
++    off_early_pending = false;
+     transition_method = "off_bounded";
+     references[0] = center_estimate;
+     last_verified_off_reference = center_estimate;
+@@ -771,6 +804,24 @@
+       onset_samples = 0;
+       break;
+     }
++    // Finish verification in the background; if the quiet reference fails,
++    // return to the original bounded calibration instead of learning it.
++    if (relay_state == 0 && off_early_pending && recent_count == 60 &&
++        now-relay_changed_at >= 3000 && !hand_marked) {
++      if (window_spread <= 25.0f && fabsf(window_center-reference) <= 35.0f &&
++          fabsf(smooth-window_center) <= 20.0f) {
++        off_early_pending = false;
++        persist_stable_off_since = now;
++        ESP_LOGI("touch_off_early", "OFF_EARLY_VERIFIED age_ms=%lu", (unsigned long)(now-relay_changed_at));
++      } else if (now-relay_changed_at >= 6000 && fabsf(delta) < ON) {
++        off_early_pending = false; valid[0] = false; state = 4;
++        calibration_until = now; calibration_started_at = now;
++        calibration_center_count = 0; calibration_center_pos = 0; calibration_center_at = 0;
++        recent_count = 0; recent_pos = 0;
++        ESP_LOGI("touch_off_early", "OFF_EARLY_FALLBACK");
++        break;
++      }
++    }
+     // v52: learn the two polarities independently from idle readings.
+     // Do not train on touch-sized excursions (which may be real touches).
+     // Initial training is required only once per relay state per boot.
+@@ -836,7 +887,7 @@
+       const bool distribution_ok = window_spread <= 85.0f;
+       const bool near_reference = fabsf(window_center - reference) <= 35.0f;
+       const bool near_instant = fabsf(smooth - reference) < ON;
+-      if (distribution_ok && near_reference && near_instant) {
++      if (distribution_ok && near_reference && near_instant && !off_early_pending) {
+         if (median_stable_since == 0) {
+           median_stable_since = now;
+           median_stable_anchor = window_center;
+@@ -859,6 +910,21 @@
+               prediction_compare_pending = false;
+             }
+           }
++          // A lamp booted ON may have a local reference but no paired offset.
++          // Learn it only after a later verified OFF and a quiet ON revisit.
++          if (relay_state > 0 && valid[0] && !learned_valid[relay_state] &&
++              !provisional_reference[relay_state] && !hand_marked &&
++              now-relay_changed_at >= 10000 && now-median_stable_since >= 3000 &&
++              window_spread <= 25.0f && fabsf(smooth-window_center) <= 20.0f &&
++              fabsf(raw-window_center) <= 25.0f) {
++            const float measured = window_center-references[0];
++            if (fabsf(measured) >= 1.0f && fabsf(measured) < 5000.0f) {
++              learned_offset[relay_state] = measured;
++              learned_valid[relay_state] = true;
++              persist_stable_on_since[relay_state] = now;
++              ESP_LOGI("touch_adapt", "OFFSET_LEARNED relay=%u off=%.1f center=%.1f offset=%.1f", (unsigned)relay_state, references[0], window_center, measured);
++            }
++          }
+           if (relay_state > 0 && valid[0] && learned_valid[relay_state] &&
+               now - relay_changed_at >= 10000 &&
+               (last_offset_save[relay_state] == 0 || now - last_offset_save[relay_state] >= 60000)) {
+@@ -938,7 +1004,9 @@
+     const float training_touch_gate = fmaxf(85.0f, ON * 1.5f);
+     const bool strong_training_touch = training &&
+         magnitude >= training_touch_gate;
+-    const bool onset_allowed = onset_eligible && (!training || strong_training_touch);
++    const bool onset_allowed = onset_eligible && (!training || strong_training_touch) &&
++        (!off_early_pending || (magnitude >= fmaxf(160.0f, id(bs_off_min_peak).state) &&
++          fabsf(raw-reference) >= fmaxf(160.0f, id(bs_off_min_peak).state)));
+     if (onset_allowed) {
+       if (onset_samples == 0 || onset_sign != candidate_sign) {
+         onset_samples = 1;
+@@ -1094,6 +1162,7 @@
+          directed <= relative_level &&
+          raw_directed <= relative_level + 10.0f);
+     if (!still_released) {
++      if (id(bs_touch_diagnostics).state) ESP_LOGI("touch_timing", "RELEASE_CANCEL age_ms=%lu directed=%.1f raw=%.1f", (unsigned long)(now-touch_start), directed, raw_directed);
+       state = 2;
+       relative_release_since = 0;
+       release_is_relative = false;
+@@ -1107,6 +1176,7 @@
+       ESP_LOGI("touch_v59", "RELEASE_CONFIRMED method=%s directed=%.0f raw_directed=%.0f",
+                release_is_fast_raw ? "fast_raw" : (release_is_relative ? "relative" : "absolute"), directed, raw_directed);
+       const bool confirmed_absolute_release = !release_is_relative;
++      ESP_LOGI("touch_timing", "GESTURE_TIMING relay=%u onset_ms=%lu release_ms=%lu confirm_ms=%lu duration_ms=%lu limit_ms=%lu method=%s raw_peak=%.1f", (unsigned)relay_state, (unsigned long)touch_start, (unsigned long)state_time, (unsigned long)now, (unsigned long)(state_time-touch_start), (unsigned long)(id(touch_double_tap_required).state ? 1200U : (uint32_t) ${short_touch_ms}), release_is_fast_raw ? "fast_raw" : (release_is_relative ? "relative" : "absolute"), raw_touch_peak);
+       relative_release_since = 0;
+       release_is_relative = false;
+       release_is_fast_raw = false;
+@@ -1127,13 +1197,11 @@
+       rebound_guard_until = now + (id(touch_double_tap_required).state ? 100U : 800U);
+       // v44: accept either polarity after a full, sign-locked gesture.
+       // v49: HA-adjustable minimum peaks. Preserve v48's separate
+-      // ON positive (50) / negative (48) defaults with a 2-count
+-      // negative offset, while letting one ON slider tune both.
++      // ON slider is now an exact minimum for both polarities.
+       const float required_peak = relay_state == 0
+           ? (gesture_sign > 0 ? (float) ${minimum_touch_peak_positive}
+                               : (float) ${minimum_touch_peak_negative})
+-          : (gesture_sign > 0 ? id(bs_on_min_peak).state
+-                              : id(bs_on_min_peak).state - 2.0f);
++          : id(bs_on_min_peak).state;
+       // v48 behavior: OFF minimum applies only to short power-on
+       // gestures; long gestures retain the original base threshold.
+       // v65: strict OFF short-touch threshold. No borderline exception.
+
+--- old MS
++++ new MS
+@@ -83,7 +83,7 @@
+   v42_relay_quiet_ms: '750'
+   rebound_quiet_ms: '450'
+   minimum_gesture_ms: '300'
+-  short_touch_ms: '1100'
++  short_touch_ms: '1000'
+   release_lag_compensation_ms: '150'
+   touch_settle_ms: '200'
+   release_confirm_ms: '200'

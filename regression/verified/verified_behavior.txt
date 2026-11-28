@@ -1,0 +1,197 @@
+PASS bs_lamp first_level_1s  
+PASS bs_lamp first_level_2s  
+PASS bs_lamp first_level_marked  
+PASS bs_lamp first_level_spike  
+PASS bs_lamp idle  
+PASS bs_lamp positive  
+PASS bs_lamp negative  
+PASS bs_lamp weak  
+PASS bs_lamp double_single  
+PASS bs_lamp double_timeout  
+PASS bs_lamp double_pair  
+PASS bs_lamp long_off_block  
+PASS bs_lamp long_off_normal  
+PASS bs_lamp long_on_double  
+PASS bs_lamp overlong  
+PASS bs_lamp first_level  
+PASS bs_lamp first_level_45s  
+PASS bs_lamp predicted_offset  
+PASS bs_lamp relay_transient  
+PASS bs_lamp manual_recovery  
+PASS bs_lamp idle_jitter  
+PASS bs_lamp isolated_spikes  
+PASS bs_lamp slow_drift  
+PASS bs_lamp idle_after_relay  
+PASS bs_lamp double_two_separate  
+PASS bs_lamp double_three_taps  
+PASS bs_lamp off_block_early  
+PASS bs_lamp on_short  
+PASS bs_lamp repeat_short  
+PASS bs_lamp post_recovery_short  
+PASS bs_lamp negative_after_positive  
+PASS bs_lamp positive_after_negative  
+PASS bs_lamp pos_to_neg_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS bs_lamp pos_to_neg_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS bs_lamp neg_to_pos_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS bs_lamp neg_to_pos_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS bs_lamp double_gap_2000 actions=1 accepted=2 
+PASS bs_lamp double_gap_2400 actions=0 accepted=2 
+PASS bs_lamp first_level_5s  
+PASS bs_lamp first_level_10s  
+PASS bs_lamp first_level_20s  
+PASS bs_lamp first_level_30s  
+PASS bs_lamp predicted_offset_wrong actions=1 baseline=630 
+PASS bs_lamp predicted_offset_revisit actions=2 
+PASS bs_lamp relay_burst_no_touch  
+PASS bs_lamp relay_jitter_no_touch  
+PASS bs_lamp off_on_off_idle  
+PASS bs_lamp recovery_during_relay  
+PASS bs_lamp post_relay_45s_touch  
+PASS ms_side_touch_lamp first_level_1s  
+PASS ms_side_touch_lamp first_level_2s  
+PASS ms_side_touch_lamp first_level_marked  
+PASS ms_side_touch_lamp first_level_spike  
+PASS ms_side_touch_lamp idle  
+PASS ms_side_touch_lamp positive  
+PASS ms_side_touch_lamp negative  
+PASS ms_side_touch_lamp weak  
+PASS ms_side_touch_lamp double_single  
+PASS ms_side_touch_lamp double_timeout  
+PASS ms_side_touch_lamp double_pair  
+PASS ms_side_touch_lamp long_off_block  
+PASS ms_side_touch_lamp long_off_normal  
+PASS ms_side_touch_lamp long_on_double  
+PASS ms_side_touch_lamp overlong  
+PASS ms_side_touch_lamp first_level  
+PASS ms_side_touch_lamp first_level_45s  
+PASS ms_side_touch_lamp predicted_offset  
+PASS ms_side_touch_lamp relay_transient  
+PASS ms_side_touch_lamp manual_recovery  
+PASS ms_side_touch_lamp idle_jitter  
+PASS ms_side_touch_lamp isolated_spikes  
+PASS ms_side_touch_lamp slow_drift  
+PASS ms_side_touch_lamp idle_after_relay  
+PASS ms_side_touch_lamp double_two_separate  
+PASS ms_side_touch_lamp double_three_taps  
+PASS ms_side_touch_lamp off_block_early  
+PASS ms_side_touch_lamp on_short  
+PASS ms_side_touch_lamp repeat_short  
+PASS ms_side_touch_lamp post_recovery_short  
+PASS ms_side_touch_lamp negative_after_positive  
+PASS ms_side_touch_lamp positive_after_negative  
+PASS ms_side_touch_lamp pos_to_neg_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS ms_side_touch_lamp pos_to_neg_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS ms_side_touch_lamp neg_to_pos_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS ms_side_touch_lamp neg_to_pos_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS ms_side_touch_lamp double_gap_2000 actions=1 accepted=2 
+PASS ms_side_touch_lamp double_gap_2400 actions=0 accepted=2 
+PASS ms_side_touch_lamp first_level_5s  
+PASS ms_side_touch_lamp first_level_10s  
+PASS ms_side_touch_lamp first_level_20s  
+PASS ms_side_touch_lamp first_level_30s  
+PASS ms_side_touch_lamp predicted_offset_wrong actions=1 baseline=630 
+PASS ms_side_touch_lamp predicted_offset_revisit actions=2 
+PASS ms_side_touch_lamp relay_burst_no_touch  
+PASS ms_side_touch_lamp relay_jitter_no_touch  
+PASS ms_side_touch_lamp off_on_off_idle  
+PASS ms_side_touch_lamp recovery_during_relay  
+PASS ms_side_touch_lamp post_relay_45s_touch  
+PASS master_bedroom_lamp first_level_1s  
+PASS master_bedroom_lamp first_level_2s  
+PASS master_bedroom_lamp first_level_marked  
+PASS master_bedroom_lamp first_level_spike  
+PASS master_bedroom_lamp idle  
+PASS master_bedroom_lamp positive  
+PASS master_bedroom_lamp negative  
+PASS master_bedroom_lamp weak  
+PASS master_bedroom_lamp double_single  
+PASS master_bedroom_lamp double_timeout  
+PASS master_bedroom_lamp double_pair  
+PASS master_bedroom_lamp long_off_block  
+PASS master_bedroom_lamp long_off_normal  
+PASS master_bedroom_lamp long_on_double  
+PASS master_bedroom_lamp overlong  
+PASS master_bedroom_lamp first_level  
+PASS master_bedroom_lamp first_level_45s  
+PASS master_bedroom_lamp predicted_offset  
+PASS master_bedroom_lamp relay_transient  
+PASS master_bedroom_lamp manual_recovery  
+PASS master_bedroom_lamp idle_jitter  
+PASS master_bedroom_lamp isolated_spikes  
+PASS master_bedroom_lamp slow_drift  
+PASS master_bedroom_lamp idle_after_relay  
+PASS master_bedroom_lamp double_two_separate  
+PASS master_bedroom_lamp double_three_taps  
+PASS master_bedroom_lamp off_block_early  
+PASS master_bedroom_lamp on_short  
+PASS master_bedroom_lamp repeat_short  
+PASS master_bedroom_lamp post_recovery_short  
+PASS master_bedroom_lamp negative_after_positive  
+PASS master_bedroom_lamp positive_after_negative  
+PASS master_bedroom_lamp pos_to_neg_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS master_bedroom_lamp pos_to_neg_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS master_bedroom_lamp neg_to_pos_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS master_bedroom_lamp neg_to_pos_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS master_bedroom_lamp double_gap_2000 actions=1 accepted=2 
+PASS master_bedroom_lamp double_gap_2400 actions=0 accepted=2 
+PASS master_bedroom_lamp first_level_5s  
+PASS master_bedroom_lamp first_level_10s  
+PASS master_bedroom_lamp first_level_20s  
+PASS master_bedroom_lamp first_level_30s  
+PASS master_bedroom_lamp predicted_offset_wrong actions=1 baseline=630 
+PASS master_bedroom_lamp predicted_offset_revisit actions=2 
+PASS master_bedroom_lamp relay_burst_no_touch  
+PASS master_bedroom_lamp relay_jitter_no_touch  
+PASS master_bedroom_lamp off_on_off_idle  
+PASS master_bedroom_lamp recovery_during_relay  
+PASS master_bedroom_lamp post_relay_45s_touch  
+PASS comp_room_lamp first_level_1s  
+PASS comp_room_lamp first_level_2s  
+PASS comp_room_lamp first_level_marked  
+PASS comp_room_lamp first_level_spike  
+PASS comp_room_lamp idle  
+PASS comp_room_lamp positive  
+PASS comp_room_lamp negative  
+PASS comp_room_lamp weak  
+PASS comp_room_lamp double_single  
+PASS comp_room_lamp double_timeout  
+PASS comp_room_lamp double_pair  
+PASS comp_room_lamp long_off_block  
+PASS comp_room_lamp long_off_normal  
+PASS comp_room_lamp long_on_double  
+PASS comp_room_lamp overlong  
+PASS comp_room_lamp first_level  
+PASS comp_room_lamp first_level_45s  
+PASS comp_room_lamp predicted_offset  
+PASS comp_room_lamp relay_transient  
+PASS comp_room_lamp manual_recovery  
+PASS comp_room_lamp idle_jitter  
+PASS comp_room_lamp isolated_spikes  
+PASS comp_room_lamp slow_drift  
+PASS comp_room_lamp idle_after_relay  
+PASS comp_room_lamp double_two_separate  
+PASS comp_room_lamp double_three_taps  
+PASS comp_room_lamp off_block_early  
+PASS comp_room_lamp on_short  
+PASS comp_room_lamp repeat_short  
+PASS comp_room_lamp post_recovery_short  
+PASS comp_room_lamp negative_after_positive  
+PASS comp_room_lamp positive_after_negative  
+PASS comp_room_lamp pos_to_neg_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS comp_room_lamp pos_to_neg_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS comp_room_lamp neg_to_pos_2500 actions=1 accepted=1 rejected=0 peak=179.765 
+PASS comp_room_lamp neg_to_pos_3500 actions=2 accepted=2 rejected=0 peak=179.765 
+PASS comp_room_lamp double_gap_2000 actions=1 accepted=2 
+PASS comp_room_lamp double_gap_2400 actions=0 accepted=2 
+PASS comp_room_lamp first_level_5s  
+PASS comp_room_lamp first_level_10s  
+PASS comp_room_lamp first_level_20s  
+PASS comp_room_lamp first_level_30s  
+PASS comp_room_lamp predicted_offset_wrong actions=1 baseline=630 
+PASS comp_room_lamp predicted_offset_revisit actions=2 
+PASS comp_room_lamp relay_burst_no_touch  
+PASS comp_room_lamp relay_jitter_no_touch  
+PASS comp_room_lamp off_on_off_idle  
+PASS comp_room_lamp recovery_during_relay  
+PASS comp_room_lamp post_relay_45s_touch  
+196/196 passed; failures=[]

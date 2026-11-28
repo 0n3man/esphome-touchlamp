@@ -1,0 +1,40 @@
+Extracted real lambda: 67015 chars
+PASS bs_lamp off_only
+PASS bs_lamp startup_on
+PASS bs_lamp restored
+PASS bs_lamp first_level
+PASS bs_lamp drift
+PASS bs_lamp add_preserve
+PASS bs_lamp ready_log
+PASS bs_lamp diagnostic
+PASS bs_lamp diagnostic_restore
+Extracted real lambda: 67015 chars
+PASS ms_side_touch_lamp off_only
+PASS ms_side_touch_lamp startup_on
+PASS ms_side_touch_lamp restored
+PASS ms_side_touch_lamp first_level
+PASS ms_side_touch_lamp drift
+PASS ms_side_touch_lamp add_preserve
+PASS ms_side_touch_lamp ready_log
+PASS ms_side_touch_lamp diagnostic
+PASS ms_side_touch_lamp diagnostic_restore
+Extracted real lambda: 67015 chars
+PASS master_bedroom_lamp off_only
+PASS master_bedroom_lamp startup_on
+PASS master_bedroom_lamp restored
+PASS master_bedroom_lamp first_level
+PASS master_bedroom_lamp drift
+PASS master_bedroom_lamp add_preserve
+PASS master_bedroom_lamp ready_log
+PASS master_bedroom_lamp diagnostic
+PASS master_bedroom_lamp diagnostic_restore
+Extracted real lambda: 66951 chars
+PASS comp_room_lamp off_only
+PASS comp_room_lamp startup_on
+PASS comp_room_lamp restored
+PASS comp_room_lamp first_level
+PASS comp_room_lamp drift
+SKIP comp_room_lamp add_preserve single ON level
+PASS comp_room_lamp ready_log
+PASS comp_room_lamp diagnostic
+PASS comp_room_lamp diagnostic_restore

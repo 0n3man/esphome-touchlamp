@@ -1,0 +1,83 @@
+--- previous lambda
++++ updated lambda
+@@ -71,6 +71,12 @@
+ static uint32_t raw_fall_started = 0;
+ static bool release_is_fast_raw = false;
+ static bool release_is_relative = false;
++// Advisory only: bounded recent peak histories, never read by gesture decisions.
++static float advisory_peaks[4][2][64] = {};
++static uint8_t advisory_count[4][2] = {}, advisory_pos[4][2] = {};
++static uint32_t advisory_last = millis();
++static float advisory_published[2] = {NAN, NAN};
++static bool advisory_initialized = false;
+ static uint32_t rejected = 0;
+ static bool pending_short = false;
+ static uint32_t pending_short_at = 0; static bool second_tap_latched = false; static uint32_t second_tap_gap = 0;
+@@ -1232,6 +1238,18 @@
+                gesture_sign > 0 ? "POS" : "NEG", (unsigned)relay_state,
+                peak, required_peak, id(bs_off_min_peak).state,
+                (unsigned long)duration, (int)accepted);
++      // Only completed, duration-valid gestures inform peak separation.
++      // Exclude OFF events during away lockout, and long OFF double-tap blocks.
++      if (relay_state < 4 && duration_ok && std::isfinite(peak) && peak > 0 &&
++          (relay_state != 0 || (id(touch_power_on_enabled).state &&
++           duration < (id(touch_double_tap_required).state ? 1200U : (uint32_t) ${short_touch_ms})))) {
++        const unsigned bucket = accepted ? 0 : 1;
++        auto &pos = advisory_pos[relay_state][bucket];
++        auto &count = advisory_count[relay_state][bucket];
++        advisory_peaks[relay_state][bucket][pos] = peak;
++        pos = (pos + 1) % 64;
++        if (count < 64) ++count;
++      }
+       if (accepted) {
+         ESP_LOGI("touch", "v49 accepted %s single peak=%.0f duration=%lums hand=%d",
+                  gesture_sign > 0 ? "POS" : "NEG", peak, (unsigned long)duration, (int)id(bs_hand_contact).state);
+@@ -1521,4 +1539,48 @@
+ id(touch_rejected_count) = rejected;
+ id(touch_last_peak) = last_peak;
+ id(touch_last_duration) = last_duration;
+-id(touch_state_code) = state;+id(touch_state_code) = state;
++// Advisory calculation only, at most once per 30 minutes, in idle.
++if (state == 0 && now - advisory_last >= 1800000UL) {
++  advisory_last = now;
++  float lower[4] = {}, upper[4] = {}, median[4] = {};
++  bool sufficient[4] = {};
++  for (unsigned k = 0; k < 4; ++k) {
++    const unsigned a = advisory_count[k][0], r = advisory_count[k][1];
++    if (a) {
++      float sorted[64];
++      for (unsigned i=0;i<a;++i) sorted[i]=advisory_peaks[k][0][i];
++      std::sort(sorted, sorted+a);
++      lower[k]=sorted[(a-1)/10]; median[k]=sorted[(a-1)/2];
++      // Also protect the weakest observed accepted gesture.
++      lower[k]=fminf(lower[k], sorted[0]+10.0f);
++    }
++    for (unsigned i=0;i<r;++i) upper[k]=fmaxf(upper[k],advisory_peaks[k][1][i]);
++    sufficient[k]=a>=20 && r>=5;
++    if (id(bs_touch_diagnostics).state)
++      ESP_LOGI("touch_advisory", "PEAK_STATS relay=%u accepted=%u rejected=%u low=%.1f median=%.1f rejected_max=%.1f", k,a,r,lower[k],median[k],upper[k]);
++  }
++  // Existing state expression distinguishes the single-relay lamp without changing its YAML.
++  const bool single = std::strstr("${touch_state_expression}", "power_switch") != nullptr;
++  for (unsigned group=0;group<2;++group) {
++    const unsigned first=group?1:0, last=group?(single?1:3):0;
++    float lo=1e6f, hi=0; bool enough=true;
++    for (unsigned k=first;k<=last;++k) {
++      enough &= sufficient[k]; lo=fminf(lo,lower[k]); hi=fmaxf(hi,upper[k]);
++    }
++    const float step=group?2.0f:5.0f, maximum=group?150.0f:200.0f;
++    const float safe_low=fmaxf(40.0f,hi+15.0f), safe_high=fminf(maximum,lo*0.75f);
++    float result=NAN;
++    if (enough && safe_high>=safe_low) {
++      const float candidate=ceilf(safe_low/step)*step;
++      if (candidate<=safe_high) result=candidate;
++    }
++    if (!advisory_initialized || (std::isnan(result)!=std::isnan(advisory_published[group])) ||
++        (std::isfinite(result) && result!=advisory_published[group])) {
++      if (group) id(touch_recommended_on_peak).publish_state(result);
++      else id(touch_recommended_off_peak).publish_state(result);
++      advisory_published[group]=result;
++    }
++  }
++  advisory_initialized=true;
++}

@@ -1,0 +1,20 @@
+Extracted real lambda: 78305 chars
+off=135.000000 on=nan pubs=1 actions=22
+PASS bs_lamp normal
+off=nan on=nan pubs=1 actions=0
+PASS bs_lamp blocked
+Extracted real lambda: 78305 chars
+off=135.000000 on=nan pubs=1 actions=22
+PASS ms_side_touch_lamp normal
+off=nan on=nan pubs=1 actions=0
+PASS ms_side_touch_lamp blocked
+Extracted real lambda: 78305 chars
+off=135.000000 on=nan pubs=1 actions=22
+PASS master_bedroom_lamp normal
+off=nan on=nan pubs=1 actions=0
+PASS master_bedroom_lamp blocked
+Extracted real lambda: 78177 chars
+off=135.000000 on=nan pubs=1 actions=22
+PASS comp_room_lamp normal
+off=nan on=nan pubs=1 actions=0
+PASS comp_room_lamp blocked

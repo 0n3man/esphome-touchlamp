@@ -1,0 +1,3 @@
+#include "generated_engine.cpp"
+void run(unsigned ms,float v){for(unsigned i=0;i<ms;i+=50){clock_ms+=50;touch_sensor_obj.value=v*TOUCH_RAW_SCALE;tick();}}
+int main(){touch_persisted_off_anchor=500;touch_offset_level_1=130;touch_offset_level_2=150;touch_offset_level_3=170;run(65000,500);low_level.state=high_level.state=power_switch.state=true;run(50,670);if(fabs(touch_baseline-670)>2 && touch_state_code!=4)return 1;run(65000,670);low_level.state=high_level.state=power_switch.state=false;run(65000,550);low_level.state=high_level.state=power_switch.state=true;run(1500,670);printf("predicted %.2f state %d\n",touch_baseline,touch_state_code);return fabs(touch_baseline-680)<3 && touch_state_code==0?0:2;}

@@ -1,0 +1,25 @@
+--- responsiveness
++++ touch_power_on
+@@ -142,6 +142,7 @@
+   pending_short = false;
+ }
+ if (!id(touch_double_tap_required).state) { pending_short = false; second_tap_latched = false; }
++if (!id(touch_power_on_enabled).state && relay_state == 0) { pending_short = false; second_tap_latched = false; }
+ const bool hand_marked = id(bs_hand_contact).state;
+ if (hand_marked != last_hand_marker) {
+   ESP_LOGI("hand_marker", "v37 LOOP MARKER hand=%d uptime=%lums touch_state=%u peak=%.0f relay=%u",
+@@ -1256,7 +1257,11 @@
+                  (unsigned long)duration, (unsigned long)classified_duration);
+         // Fast raw-assisted release permits a shorter short/long boundary in double-tap mode.
+         const uint32_t tap_limit = id(touch_double_tap_required).state ? 1200U : (uint32_t) ${short_touch_ms};
+-        if (classified_duration < tap_limit) {
++        if (relay_state == 0 && !id(touch_power_on_enabled).state) {
++          pending_short = false;
++          second_tap_latched = false;
++          ESP_LOGI("control_trace", "TOUCH_OFF_STATE_BLOCKED duration=%lums peak=%.0f: touch power ON disabled", (unsigned long)duration, peak);
++        } else if (classified_duration < tap_limit) {
+           ESP_LOGI("control_trace", "TOUCH short v36; requesting power.toggle");
+           accepted_count++;
+           last_duration = duration;
+
+New template switch: Touch Power ON Enabled, RESTORE_DEFAULT_ON

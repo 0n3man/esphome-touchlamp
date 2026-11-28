@@ -1,0 +1,41 @@
+--- previous lambda
++++ experiment lambda
+@@ -183,6 +183,38 @@
+ if (smooth == 0.0f) smooth = raw;
+ smooth += 0.40f * (raw - smooth);
+ id(touch_filtered) = smooth;
++
++// Passive experiment telemetry: independent raw buckets, never feed detection.
++static float exp_samples[64];
++static unsigned exp_count = 0;
++static uint32_t exp_start = 0, exp_changed = now;
++static int exp_relay = -1;
++const int exp_actual = (int) ${touch_state_expression};
++if (exp_actual != exp_relay) {
++  exp_relay = exp_actual; exp_changed = now; exp_count = 0; exp_start = now;
++}
++if (!id(touch_experiment_enabled).state) {
++  exp_count = 0; exp_start = now;
++} else {
++  if (exp_count == 0) exp_start = now;
++  if (exp_count < 64) exp_samples[exp_count++] = raw;
++  if (now - exp_start >= 1000) {
++    std::sort(exp_samples, exp_samples + exp_count);
++    const float med = (exp_samples[(exp_count-1)/2] + exp_samples[exp_count/2])*0.5f;
++    id(touch_exp_raw).publish_state(raw);
++    id(touch_exp_smooth).publish_state(smooth);
++    id(touch_exp_reference).publish_state(id(touch_baseline));
++    id(touch_exp_median).publish_state(med);
++    id(touch_exp_min).publish_state(exp_samples[0]);
++    id(touch_exp_max).publish_state(exp_samples[exp_count-1]);
++    id(touch_exp_spread).publish_state(exp_samples[exp_count-1]-exp_samples[0]);
++    id(touch_exp_relay).publish_state((float)exp_actual);
++    id(touch_exp_age).publish_state((now-exp_changed)/1000.0f);
++    id(touch_exp_samples).publish_state((float)exp_count);
++    exp_count = 0; exp_start = now;
++  }
++}
++
+ if (raw < bucket_min) bucket_min = raw;
+ if (raw > bucket_max) bucket_max = raw;
+ if (hist_bucket_start == 0) hist_bucket_start = now;

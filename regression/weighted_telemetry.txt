@@ -1,0 +1,4 @@
+bs_lamp exit=0
+ms_side_touch_lamp exit=0
+master_bedroom_lamp exit=0
+comp_room_lamp exit=3

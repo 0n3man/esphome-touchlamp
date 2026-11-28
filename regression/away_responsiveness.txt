@@ -1,0 +1,39 @@
+Extracted real lambda: 75126 chars
+PASS bs_lamp responsiveness_tests early_double 0
+PASS bs_lamp responsiveness_tests early_shift 0
+PASS bs_lamp responsiveness_tests early_strong 0
+PASS bs_lamp responsiveness_tests early_weak 0
+PASS bs_lamp responsiveness_tests early_spike 0
+PASS bs_lamp responsiveness_tests early_persist 0
+PASS bs_lamp experiment_tests  0
+predicted 680.00 state 0
+PASS bs_lamp weighted_tests  0
+Extracted real lambda: 75126 chars
+PASS ms_side_touch_lamp responsiveness_tests early_double 0
+PASS ms_side_touch_lamp responsiveness_tests early_shift 0
+PASS ms_side_touch_lamp responsiveness_tests early_strong 0
+PASS ms_side_touch_lamp responsiveness_tests early_weak 0
+PASS ms_side_touch_lamp responsiveness_tests early_spike 0
+PASS ms_side_touch_lamp responsiveness_tests early_persist 0
+PASS ms_side_touch_lamp experiment_tests  0
+predicted 680.00 state 0
+PASS ms_side_touch_lamp weighted_tests  0
+Extracted real lambda: 75126 chars
+PASS master_bedroom_lamp responsiveness_tests early_double 0
+PASS master_bedroom_lamp responsiveness_tests early_shift 0
+PASS master_bedroom_lamp responsiveness_tests early_strong 0
+PASS master_bedroom_lamp responsiveness_tests early_weak 0
+PASS master_bedroom_lamp responsiveness_tests early_spike 0
+PASS master_bedroom_lamp responsiveness_tests early_persist 0
+PASS master_bedroom_lamp experiment_tests  0
+predicted 680.00 state 0
+PASS master_bedroom_lamp weighted_tests  0
+Extracted real lambda: 75030 chars
+PASS comp_room_lamp responsiveness_tests early_double 0
+PASS comp_room_lamp responsiveness_tests early_shift 0
+PASS comp_room_lamp responsiveness_tests early_strong 0
+PASS comp_room_lamp responsiveness_tests early_weak 0
+PASS comp_room_lamp responsiveness_tests early_spike 0
+PASS comp_room_lamp responsiveness_tests early_persist 0
+PASS comp_room_lamp experiment_tests  0
+31/31 passed; failures=[]

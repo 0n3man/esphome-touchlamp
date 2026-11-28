@@ -1,0 +1,45 @@
+Extracted real lambda: 78305 chars
+bs_lamp off_short PASS
+bs_lamp off_long PASS
+bs_lamp off_double PASS
+bs_lamp reenable PASS
+bs_lamp pair_clear PASS
+bs_lamp disable_during PASS
+bs_lamp master_disable PASS
+bs_lamp on_short PASS
+bs_lamp on_long PASS
+bs_lamp on_double PASS
+Extracted real lambda: 78305 chars
+ms_side_touch_lamp off_short PASS
+ms_side_touch_lamp off_long PASS
+ms_side_touch_lamp off_double PASS
+ms_side_touch_lamp reenable PASS
+ms_side_touch_lamp pair_clear PASS
+ms_side_touch_lamp disable_during PASS
+ms_side_touch_lamp master_disable PASS
+ms_side_touch_lamp on_short PASS
+ms_side_touch_lamp on_long PASS
+ms_side_touch_lamp on_double PASS
+Extracted real lambda: 78305 chars
+master_bedroom_lamp off_short PASS
+master_bedroom_lamp off_long PASS
+master_bedroom_lamp off_double PASS
+master_bedroom_lamp reenable PASS
+master_bedroom_lamp pair_clear PASS
+master_bedroom_lamp disable_during PASS
+master_bedroom_lamp master_disable PASS
+master_bedroom_lamp on_short PASS
+master_bedroom_lamp on_long PASS
+master_bedroom_lamp on_double PASS
+Extracted real lambda: 78177 chars
+comp_room_lamp off_short PASS
+comp_room_lamp off_long PASS
+comp_room_lamp off_double PASS
+comp_room_lamp reenable PASS
+comp_room_lamp pair_clear PASS
+comp_room_lamp disable_during PASS
+comp_room_lamp master_disable PASS
+comp_room_lamp on_short PASS
+comp_room_lamp on_long PASS
+comp_room_lamp on_double PASS
+40/40 passed; failures=[]
