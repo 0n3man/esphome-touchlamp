@@ -7,6 +7,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+import yaml
+
 native = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--field", nargs="+", type=Path, default=[])
@@ -21,7 +23,12 @@ known_touches = {
     1250545: ["short"], 1144044: ["long", "long"], 1036721: [],
     2816853: ["long"], 2844710: ["long"], 1316072: ["short"],
 }
-count = 0
+package = yaml.safe_load((native.parent / "reference/packages/touch_engine_adaptive.yaml").read_text())
+selector = next(item for item in package["switch"] if item["id"] == "touch_original_engine")
+assert selector["restore_mode"] == "ALWAYS_OFF"
+assert selector["name"] == "Touch Test - Original Engine"
+print("PASS original-engine override boots off")
+count = 1
 with TemporaryDirectory(prefix="touch-simple-") as directory:
     binary = Path(directory) / "detector"
     for lamp in lamps:

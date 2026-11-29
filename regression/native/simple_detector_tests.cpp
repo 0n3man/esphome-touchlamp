@@ -16,7 +16,7 @@ void feed(unsigned duration, float raw, unsigned relay) {
 }
 
 int main(int argc, char **argv) {
-  touch_simple_enabled.state = true;
+  assert(!touch_original_engine.state);
   bs_on_min_peak.state = 80;
   bs_off_min_peak.state = 120;
   const std::string scenario = argv[1];
@@ -79,12 +79,17 @@ int main(int argc, char **argv) {
     assert(!touch_power_action.calls && touch_long_action.calls == 1);
   } else if (scenario == "toggle") {
     feed(650, 2470, level);
-    touch_simple_enabled.state = false;
+    touch_original_engine.state = true;
     feed(1600, 2200, level);
     assert(!touch_power_action.calls && !touch_long_action.calls);
     feed(650, 2470, level);
     feed(1500, 2200, level);
     assert(touch_power_action.calls == 1 && !touch_long_action.calls);
+    touch_original_engine.state = false;
+    feed(1200, 2200, level);
+    feed(650, 2470, level);
+    feed(650, 2200, level);
+    assert(touch_power_action.calls == 2 && !touch_long_action.calls);
   } else {
     feed(650, 2200 + sign * 250, level);
     feed(650, 2200, level);
