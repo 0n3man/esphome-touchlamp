@@ -27,16 +27,15 @@ python3 -m venv .venv-esphome
 .venv-esphome/bin/esphome version
 ```
 
-The release ZIP also contains `requirements-esphome.txt` with the captured Python dependency versions. To recreate that environment, install with `-r requirements-esphome.txt` in a fresh ESPHome virtual environment.
+The repository and release ZIP contain [requirements-esphome.txt](requirements-esphome.txt) with the captured Python dependency versions. To recreate that environment, install with `-r requirements-esphome.txt` in a fresh ESPHome virtual environment.
 
-Create a local `secrets.yaml` beside the lamp configurations. Replace these sample values with your deployment values. The API encryption key is a base64-encoded 32-byte value. Keep this file out of Git.
+Copy the [dummy secrets template](secrets.example.yaml) beside the lamp configurations. The sample values support compile-only builds. Replace them with your own deployment values locally if you later install firmware.
 
-```yaml
-wifi_ssid: "your-network"
-wifi_password: "your-wifi-password"
-api_key: "replace-with-a-valid-api-encryption-key"
-ota_password: "your-ota-password"
+```bash
+cp -n secrets.example.yaml secrets.yaml
 ```
+
+The API encryption key is a base64-encoded 32-byte value. Keep your local `secrets.yaml` out of Git.
 
 ### Validate and compile
 
@@ -68,26 +67,11 @@ Use a separate virtual environment with PyYAML and pytest, and install a C++17-c
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install PyYAML pytest
+python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
+./run_regression.sh
 ```
 
-The complete release ZIP includes the serial wrapper. Run `bash run_regression.sh` from the release root. It checks that the production YAMLs match the references and records results under `regression/fresh-results/`.
-
-From a Git checkout, you can run the same baseline suites directly:
-
-```bash
-(
-  set -e
-  for config in packages/touch_engine_adaptive.yaml bs_lamp.yaml ms_side_touch_lamp.yaml master_bedroom_lamp.yaml comp_room_lamp.yaml; do
-    cmp "$config" "regression/reference/$config"
-  done
-  cd regression
-  for suite in behavior persistence responsiveness away peak onset; do
-    python "native/run_${suite}.py"
-  done
-  python -m pytest -q tests
-)
-```
+The serial wrapper checks that the production YAMLs match the references and records results under `regression/fresh-results/`.
 
 The baseline has **355 checks** and one expected Comp persistence skip. Run suites serially because the native harness shares generated files. Native and static checks cover firmware logic and packaging expectations. ESPHome compilation and physical lamp testing provide separate evidence.
 
@@ -110,3 +94,5 @@ sha256sum -c SHA256SUMS
 ```
 
 Keep credentials, local diagnostics, generated firmware, and build caches outside published source. Physical test results depend on the lamp, wiring, and installation.
+
+For development handoff, read [HANDOFF.md](HANDOFF.md) and [STATUS.md](STATUS.md). See [CODEX_START.md](CODEX_START.md) to resume the project in Codex.

@@ -1,10 +1,27 @@
+# Local credentials and diagnostics
 secrets.yaml
+.env
+.env.*
+*.pem
+*.key
+docs/*.log
+/docs/logs/
+/.ecr001-build/
+# Build and Python artifacts
 .venv/
 .esphome/
 .platformio/
 __pycache__/
 .pytest_cache/
-regression/native/generated_engine.cpp
+*.pyc
 *.elf
 *.bin
 *.o
+regression/native/generated_engine.cpp
+regression/native/*_tests
+regression/native/active_lamp.txt
+/regression/*-results/
+/release/
+# Publish reviewed release evidence with the corresponding release archive.
+
+.venv-esphome/
