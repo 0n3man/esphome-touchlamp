@@ -397,7 +397,7 @@ interval:
         if (edge_pending && fresh) {
           edge_pending = false;
           const float displacement = (raw - edge_origin) * edge_sign;
-          const bool confirmed = sharp && step * edge_sign > 0 && displacement >= edge_threshold;
+          const bool confirmed = step * edge_sign > 0 && displacement >= edge_threshold;
           if (gate_trace) {
             ESP_LOGI("touch_simple", "OFF_GATE t=%lu path=step slider=%.1f gate=%.1f delta=%.1f step=%.1f sharp=%d outcome=%s",
                      (unsigned long)now, id(bs_off_min_peak).state, edge_threshold,
@@ -408,7 +408,8 @@ interval:
             origin = edge_origin;
             peak = displacement;
             minimum = edge_minimum;
-            onset = now;
+            // Preserve timing for existing two-sharp-edge confirmations.
+            onset = sharp ? now : edge_at;
             falling = returning = false;
             ESP_LOGI("touch_simple", "STEPPED_OFF onset=%lu dir=%d origin=%.1f delta=%.1f",
                      (unsigned long)onset, direction, origin, displacement);
