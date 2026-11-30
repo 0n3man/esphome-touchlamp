@@ -28,7 +28,7 @@ esp32:
   board: esp32-s3-devkitc-1
   variant: esp32s3
   framework:
-    type: esp-idf
+    type: arduino
 logger:
   level: INFO
   logs:
@@ -79,7 +79,7 @@ substitutions:
   v42_relay_quiet_ms: '750'
   rebound_quiet_ms: '450'
   minimum_gesture_ms: '300'
-  short_touch_ms: '1100'
+  short_touch_ms: '1000'
   release_lag_compensation_ms: '150'
   touch_settle_ms: '200'
   release_confirm_ms: '200'
@@ -219,10 +219,3 @@ script:
 - id: touch_long_action
   then:
   - button.press: brightness_step
-
-esp32_ble_tracker:
-  scan_parameters:
-    active: true
-
-bluetooth_proxy:
-  active: true
