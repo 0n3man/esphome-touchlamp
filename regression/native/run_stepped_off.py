@@ -1,0 +1,141 @@
+"""Verify the opt-in OFF rise with the shipping detector and waveform clips."""
+import argparse
+from collections import defaultdict
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+import yaml
+
+native = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument("--master", type=Path)
+parser.add_argument("--bs", nargs="*", type=Path, default=[])
+args = parser.parse_args()
+package = yaml.safe_load((native.parent / "reference/packages/touch_engine_adaptive.yaml").read_text())
+switch = next(item for item in package["switch"] if item["id"] == "touch_test_stepped_off")
+assert switch["restore_mode"] == "ALWAYS_OFF"
+count = 1
+
+runner = r'''
+#include "generated_engine.cpp"
+#include <cassert>
+
+void feed(unsigned elapsed, unsigned relay, float raw) {
+  clock_ms += elapsed;
+  low_level.state = (relay & 1) != 0;
+  high_level.state = (relay & 2) != 0;
+  touch_sensor_obj.value = raw * 500;
+  tick();
+  tick_simple();
+}
+
+void steady(unsigned duration, unsigned relay, float raw) {
+  for (unsigned elapsed = 0; elapsed < duration; elapsed += 50) feed(50, relay, raw);
+}
+
+int main(int argc, char **argv) {
+  bs_off_min_peak.state = std::atof(argv[2]);
+  bs_on_min_peak.state = 80;
+  touch_test_stepped_off.state = std::atoi(argv[3]) != 0;
+  if (std::string(argv[1]) == "replay") {
+    unsigned elapsed, relay;
+    float raw;
+    while (scanf("%u %u %f", &elapsed, &relay, &raw) == 3) {
+      const int power = touch_power_action.calls, long_press = touch_long_action.calls;
+      feed(elapsed, relay, raw);
+      if (power != touch_power_action.calls) printf("%u short\n", clock_ms);
+      if (long_press != touch_long_action.calls) printf("%u long\n", clock_ms);
+    }
+    return 0;
+  }
+
+  const std::string scenario = argv[1];
+  const unsigned level = scenario == "on" ? 1 : 0;
+  const float sign = scenario == "negative" ? -1.0f : 1.0f;
+  steady(2000, level, 2070);
+  steady(scenario == "expired" ? 450 : 250, level, 2070 + sign * 60);
+  if (scenario == "inhibit") touch_power_on_enabled.state = false;
+  if (scenario == "disable") touch_test_stepped_off.state = false;
+  const unsigned next_level = scenario == "relay" ? 2 : level;
+  steady(650, next_level, 2070 + sign * (scenario == "reversal" ? 35 : 105));
+  steady(650, next_level, 2070);
+  const bool expected = scenario == "positive" || scenario == "negative";
+  assert(stepped_confirmations == static_cast<unsigned>(expected));
+  if (expected) assert(touch_power_action.calls == 1 && touch_long_action.calls == 0);
+  if (scenario == "inhibit" || scenario == "relay")
+    assert(!touch_power_action.calls && !touch_long_action.calls);
+}
+'''
+sample_pattern = re.compile(
+    r"S capture=(\d+) n=(\d+) t=(\d+) relay=(\d+) hand=\d+ raw=([-\d.]+)"
+)
+end_pattern = re.compile(r"END capture=(\d+) .* samples=(\d+)")
+
+
+def clips(path, device):
+    samples, ends = defaultdict(list), {}
+    for line in path.read_text().splitlines():
+        if f"{device}:" not in line:
+            continue
+        if match := sample_pattern.search(line):
+            capture, seq, time, relay, raw = match.groups()
+            samples[int(capture)].append((int(seq), int(time), relay, raw))
+        if match := end_pattern.search(line):
+            ends[int(match[1])] = int(match[2])
+    for capture, rows in samples.items():
+        if [row[0] for row in rows] != list(range(ends.get(capture, 0))):
+            continue
+        previous = rows[0][1] - 50
+        frames = []
+        for _, time, relay, raw in rows:
+            frames.append(f"{time - previous} {relay} {raw}\n")
+            previous = time
+        yield capture, "".join(frames)
+
+
+with TemporaryDirectory(prefix="touch-stepped-") as temp:
+    work = Path(temp)
+    for lamp, device, paths, threshold in (
+        ("master_bedroom_lamp", "master-bed-touch-lamp", [args.master] if args.master else [], 90),
+        ("bs_lamp", "bs-side-touch-lamp", args.bs, 120),
+    ):
+        subprocess.run([sys.executable, native / "build_harness.py", lamp, "--simple-detector"],
+                       check=True)
+        generated = (native / "generated_engine.cpp").read_text()
+        prefix = """static unsigned stepped_confirmations = 0;
+#define STEP_LOG(tag, format, ...) do { if (std::strcmp(format, "STEPPED_OFF onset=%lu dir=%d origin=%.1f delta=%.1f") == 0) ++stepped_confirmations; } while (0)
+"""
+        generated = generated.replace("void tick_simple() {", prefix + "void tick_simple() {")
+        start = generated.index("void tick_simple() {")
+        generated = generated[:start] + generated[start:].replace("ESP_LOGI(", "STEP_LOG(")
+        (work / "generated_engine.cpp").write_text(generated)
+        (work / "runner.cpp").write_text(runner)
+        binary = work / "detector"
+        subprocess.run(["g++", "-std=c++17", "-O2", work / "runner.cpp", "-o", binary], check=True)
+        for scenario in ("positive", "negative", "on", "expired", "relay", "inhibit", "disable", "reversal"):
+            subprocess.run([binary, scenario, "90", "1"], check=True)
+            print("PASS", lamp, scenario, flush=True)
+            count += 1
+        for path in paths:
+            records = list(clips(path, device))
+            assert records, path
+            if lamp == "master":
+                assert 4669522 in dict(records), path
+            for capture, frames in records:
+                outputs = []
+                for enabled in ("0", "1"):
+                    result = subprocess.run([binary, "replay", str(threshold), enabled],
+                                            input=frames, capture_output=True, text=True, check=True)
+                    outputs.append(result.stdout.splitlines())
+                print("FIELD", lamp, capture, outputs, flush=True)
+                if lamp == "bs_lamp":
+                    assert outputs[0] == outputs[1], capture
+                    count += 1
+                elif capture == 4669522:
+                    assert [len(out) for out in outputs] == [2, 4], outputs
+                    assert all(line.endswith(" short") for out in outputs for line in out), outputs
+                    count += 1
+print(f"{count} checks passed")

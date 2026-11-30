@@ -342,6 +342,11 @@ interval:
       static float origin = 0, peak = 0, minimum = 0;
       static uint32_t onset = 0, fall_at = 0, return_at = 0;
       static bool falling = false, returning = false;
+      // One subthreshold sharp edge may be confirmed by the next raw update.
+      static bool edge_pending = false;
+      static uint32_t edge_at = 0;
+      static float edge_origin = 0, edge_threshold = 0, edge_minimum = 0;
+      static int edge_sign = 0;
       static bool pending_tap = false;
       static uint32_t first_release = 0;
       const bool enabled = !id(touch_original_engine).state && !id(touch_disabled).state;
@@ -350,6 +355,7 @@ interval:
       if (!enabled || !enabled_before || relay != last_relay) {
         enabled_before = enabled;
         last_relay = relay;
+        edge_pending = false;
         settle_started = now;
         count = next = 0;
         previous_raw = NAN;
@@ -378,6 +384,23 @@ interval:
       const bool sharp = fabsf(step) >= 20.0f && fabsf(step) * 1000.0f >= 100.0f * step_ms;
 
       if (direction == 0) {
+        const bool stepped_off = relay == 0 && !away && id(touch_test_stepped_off).state;
+        if (!stepped_off || now - edge_at > 350) edge_pending = false;
+        if (edge_pending && fresh) {
+          edge_pending = false;
+          const float displacement = (raw - edge_origin) * edge_sign;
+          if (sharp && step * edge_sign > 0 && displacement >= edge_threshold) {
+            direction = edge_sign;
+            origin = edge_origin;
+            peak = displacement;
+            minimum = edge_minimum;
+            onset = now;
+            falling = returning = false;
+            ESP_LOGI("touch_simple", "STEPPED_OFF onset=%lu dir=%d origin=%.1f delta=%.1f",
+                     (unsigned long)onset, direction, origin, displacement);
+            return;
+          }
+        }
         float ordered[16];
         unsigned samples = 0;
         uint32_t age = 0;
@@ -396,8 +419,17 @@ interval:
                                                           : (float) ${minimum_touch_peak_negative})
               : id(bs_on_min_peak).state;
           const float spread = ordered[(samples - 1) * 4 / 5] - ordered[(samples - 1) / 5];
-          if (delta * step > 0 &&
-              fabsf(delta) >= fmaxf(gate, fmaxf((float) ${touch_transition}, spread * 1.5f + 20.0f))) {
+          const float threshold = fmaxf(gate, fmaxf((float) ${touch_transition}, spread * 1.5f + 20.0f));
+          if (stepped_off && delta * step > 0 && fabsf(delta) < threshold &&
+              fabsf(delta) >= 0.5f * threshold) {
+            edge_pending = true;
+            edge_at = now;
+            edge_origin = center;
+            edge_threshold = threshold;
+            edge_minimum = gate;
+            edge_sign = delta > 0 ? 1 : -1;
+          }
+          if (delta * step > 0 && fabsf(delta) >= threshold) {
             direction = delta > 0 ? 1 : -1;
             origin = center;
             peak = fabsf(delta);
@@ -496,6 +528,12 @@ number:
   restore_value: true
   initial_value: 50
 switch:
+- platform: template
+  name: Touch Test - Stepped OFF Rise
+  id: touch_test_stepped_off
+  entity_category: diagnostic
+  optimistic: true
+  restore_mode: ALWAYS_OFF
 - platform: template
   name: Touch Test - Original Engine
   id: touch_original_engine
