@@ -408,8 +408,7 @@ interval:
             origin = edge_origin;
             peak = displacement;
             minimum = edge_minimum;
-            // Preserve timing for existing two-sharp-edge confirmations.
-            onset = sharp ? now : edge_at;
+            onset = edge_at;
             falling = returning = false;
             ESP_LOGI("touch_simple", "STEPPED_OFF onset=%lu dir=%d origin=%.1f delta=%.1f",
                      (unsigned long)onset, direction, origin, displacement);

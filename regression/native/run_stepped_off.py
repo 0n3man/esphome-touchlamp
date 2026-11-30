@@ -12,6 +12,7 @@ import yaml
 native = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--master", type=Path)
+parser.add_argument("--latest-master", type=Path)
 parser.add_argument("--bs", nargs="*", type=Path, default=[])
 args = parser.parse_args()
 package = yaml.safe_load((native.parent / "reference/packages/touch_engine_adaptive.yaml").read_text())
@@ -125,6 +126,14 @@ with TemporaryDirectory(prefix="touch-stepped-") as temp:
         (work / "runner.cpp").write_text(runner)
         binary = work / "detector"
         subprocess.run(["g++", "-std=c++17", "-O2", work / "runner.cpp", "-o", binary], check=True)
+        previous_timing = None
+        previous_source = generated
+        if lamp == "master_bedroom_lamp" and "onset = edge_at;" in generated:
+            previous_source = generated.replace("onset = edge_at;", "onset = sharp ? now : edge_at;")
+            previous_timing = work / "detector-previous-timing"
+            (work / "generated_engine.cpp").write_text(previous_source)
+            subprocess.run(["g++", "-std=c++17", "-O2", work / "runner.cpp",
+                            "-o", previous_timing], check=True)
         for scenario in ("positive", "negative", "on", "expired", "relay", "inhibit", "disable", "reversal"):
             subprocess.run([binary, scenario, "90", "1"], check=True)
             print("PASS", lamp, scenario, flush=True)
@@ -143,6 +152,14 @@ with TemporaryDirectory(prefix="touch-stepped-") as temp:
                 elif capture == 4669522:
                     current_cutoff = "const uint32_t short_limit = double_tap ? 1200U : (uint32_t) 1000;"
                     if current_cutoff in generated:
+                        if previous_timing:
+                            assert outputs == [
+                                ["7501 short", "12002 long"],
+                                ["3302 long", "7501 long", "12002 long", "17551 long"],
+                            ], outputs
+                            count += 1
+                            outputs = replay(previous_timing, frames, threshold)
+                            print("FIELD", lamp, capture, "previous timing", outputs, flush=True)
                         assert outputs == [
                             ["7501 short", "12002 long"],
                             ["3302 short", "7501 short", "12002 long", "17551 long"],
@@ -152,7 +169,7 @@ with TemporaryDirectory(prefix="touch-stepped-") as temp:
                         # Retain the original field assertion at its original cutoff.
                         historical = work / "detector-1100"
                         (work / "generated_engine.cpp").write_text(
-                            generated.replace(current_cutoff, current_cutoff.replace("1000;", "1100;"))
+                            previous_source.replace(current_cutoff, current_cutoff.replace("1000;", "1100;"))
                         )
                         subprocess.run(["g++", "-std=c++17", "-O2", work / "runner.cpp",
                                         "-o", historical], check=True)
@@ -161,4 +178,27 @@ with TemporaryDirectory(prefix="touch-stepped-") as temp:
                     assert [len(out) for out in outputs] == [2, 4], outputs
                     assert all(line.endswith(" short") for out in outputs for line in out), outputs
                     count += 1
+        if lamp == "master_bedroom_lamp" and args.latest_master:
+            records = list(clips(args.latest_master, device))
+            assert len(records) == 11, len(records)
+            assert previous_timing is not None
+            for capture, frames in records:
+                current = replay(binary, frames, 80)
+                previous = replay(previous_timing, frames, 80)
+                print("LATEST MASTER", capture, "previous", previous, "current", current, flush=True)
+                assert current[0] == previous[0], (capture, previous, current)
+                if capture == 216332:
+                    # Stepped OFF was off in this clip. Test the alternative setting too.
+                    assert previous[1] == ["3150 short", "6351 short", "10806 long", "14759 long"]
+                    assert current[1] == ["3150 short", "6351 long", "10806 long", "14759 long"]
+                elif capture == 288599:
+                    # The live detector accepted this at exactly 300 ms. The replay falls
+                    # just below that boundary with the previous onset timestamp.
+                    assert previous[1] == ["2749 short", "5954 short", "14607 long", "17756 long"]
+                    assert current[1] == [
+                        "2749 short", "5954 short", "11206 short", "14607 long", "17756 long",
+                    ]
+                else:
+                    assert current[1] == previous[1], (capture, previous, current)
+                count += 1
 print(f"{count} checks passed")
