@@ -25,9 +25,9 @@ known_touches = {
 }
 package = yaml.safe_load((native.parent / "reference/packages/touch_engine_adaptive.yaml").read_text())
 selector = next(item for item in package["switch"] if item["id"] == "touch_original_engine")
-assert selector["restore_mode"] == "ALWAYS_OFF"
+assert selector["restore_mode"] == "RESTORE_DEFAULT_OFF"
 assert selector["name"] == "Touch Test - Original Engine"
-print("PASS original-engine override boots off")
+print("PASS original-engine override restores with OFF as the first-use default")
 count = 1
 with TemporaryDirectory(prefix="touch-simple-") as directory:
     binary = Path(directory) / "detector"

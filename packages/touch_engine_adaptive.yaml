@@ -539,7 +539,7 @@ switch:
   id: touch_original_engine
   entity_category: diagnostic
   optimistic: true
-  restore_mode: ALWAYS_OFF
+  restore_mode: RESTORE_DEFAULT_OFF
 - platform: template
   name: Touch Test - Waveform Capture
   id: touch_waveform_capture
