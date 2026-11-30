@@ -331,6 +331,7 @@ interval:
   - lambda: |-
       const uint32_t now = millis();
       static bool enabled_before = false;
+      static bool gate_trace_active = false;
       static uint8_t last_relay = 255;
       static uint32_t settle_started = 0;
       static float history[16] = {};
@@ -350,6 +351,13 @@ interval:
       static bool pending_tap = false;
       static uint32_t first_release = 0;
       const bool enabled = !id(touch_original_engine).state && !id(touch_disabled).state;
+      const bool gate_trace = enabled && id(touch_waveform_capture).state;
+      if (gate_trace && !gate_trace_active) {
+        ESP_LOGI("touch_simple", "OFF_SETTINGS t=%lu slider=%.1f stepped=%d double=%d",
+                 (unsigned long)now, id(bs_off_min_peak).state,
+                 (int)id(touch_test_stepped_off).state, (int)id(touch_double_tap_required).state);
+      }
+      gate_trace_active = gate_trace;
       if (!enabled && !enabled_before) return;
       const uint8_t relay = (uint8_t) ${touch_state_expression};
       if (!enabled || !enabled_before || relay != last_relay) {
@@ -389,7 +397,13 @@ interval:
         if (edge_pending && fresh) {
           edge_pending = false;
           const float displacement = (raw - edge_origin) * edge_sign;
-          if (sharp && step * edge_sign > 0 && displacement >= edge_threshold) {
+          const bool confirmed = sharp && step * edge_sign > 0 && displacement >= edge_threshold;
+          if (gate_trace) {
+            ESP_LOGI("touch_simple", "OFF_GATE t=%lu path=step slider=%.1f gate=%.1f delta=%.1f step=%.1f sharp=%d outcome=%s",
+                     (unsigned long)now, id(bs_off_min_peak).state, edge_threshold,
+                     displacement, step, (int)sharp, confirmed ? "accepted" : "blocked");
+          }
+          if (confirmed) {
             direction = edge_sign;
             origin = edge_origin;
             peak = displacement;
@@ -410,7 +424,8 @@ interval:
           age = std::max(age, sample_age);
           ordered[samples++] = history[i];
         }
-        if (samples >= 6 && age >= 300 && sharp) {
+        const bool trace_edge = gate_trace && relay == 0 && fresh;
+        if (samples >= 6 && age >= 300 && (sharp || trace_edge)) {
           std::sort(ordered, ordered + samples);
           const float center = (ordered[(samples - 1) / 2] + ordered[samples / 2]) * 0.5f;
           const float delta = raw - center;
@@ -420,8 +435,16 @@ interval:
               : id(bs_on_min_peak).state;
           const float spread = ordered[(samples - 1) * 4 / 5] - ordered[(samples - 1) / 5];
           const float threshold = fmaxf(gate, fmaxf((float) ${touch_transition}, spread * 1.5f + 20.0f));
-          if (stepped_off && delta * step > 0 && fabsf(delta) < threshold &&
-              fabsf(delta) >= 0.5f * threshold) {
+          const bool matching_edge = sharp && delta * step > 0;
+          const bool direct = matching_edge && fabsf(delta) >= threshold;
+          const bool pending = stepped_off && matching_edge &&
+              fabsf(delta) < threshold && fabsf(delta) >= 0.5f * threshold;
+          if (trace_edge) {
+            ESP_LOGI("touch_simple", "OFF_GATE t=%lu path=direct slider=%.1f gate=%.1f delta=%.1f step=%.1f sharp=%d outcome=%s",
+                     (unsigned long)now, id(bs_off_min_peak).state, threshold, delta, step,
+                     (int)sharp, direct ? "accepted" : pending ? "pending" : "blocked");
+          }
+          if (pending) {
             edge_pending = true;
             edge_at = now;
             edge_origin = center;
@@ -429,7 +452,7 @@ interval:
             edge_minimum = gate;
             edge_sign = delta > 0 ? 1 : -1;
           }
-          if (delta * step > 0 && fabsf(delta) >= threshold) {
+          if (direct) {
             direction = delta > 0 ? 1 : -1;
             origin = center;
             peak = fabsf(delta);
@@ -486,10 +509,10 @@ interval:
             }
           }
         }
-        ESP_LOGI("touch_simple", "RESULT relay=%u dir=%d onset=%lu fall=%lu return=%lu duration=%lu peak=%.1f origin=%.1f action=%s",
+        ESP_LOGI("touch_simple", "RESULT relay=%u dir=%d onset=%lu fall=%lu return=%lu duration=%lu peak=%.1f origin=%.1f action=%s minimum=%.1f",
                  (unsigned)relay, direction, (unsigned long)onset,
                  (unsigned long)(falling ? fall_at : return_at), (unsigned long)return_at,
-                 (unsigned long)duration, peak, origin, outcome);
+                 (unsigned long)duration, peak, origin, outcome, minimum);
         direction = 0;
         count = next = 0;
         return;
