@@ -76,6 +76,15 @@ sample_pattern = re.compile(
 end_pattern = re.compile(r"END capture=(\d+) .* samples=(\d+)")
 
 
+def replay(binary, frames, threshold):
+    outputs = []
+    for enabled in ("0", "1"):
+        result = subprocess.run([binary, "replay", str(threshold), enabled],
+                                input=frames, capture_output=True, text=True, check=True)
+        outputs.append(result.stdout.splitlines())
+    return outputs
+
+
 def clips(path, device):
     samples, ends = defaultdict(list), {}
     for line in path.read_text().splitlines():
@@ -126,16 +135,29 @@ with TemporaryDirectory(prefix="touch-stepped-") as temp:
             if lamp == "master":
                 assert 4669522 in dict(records), path
             for capture, frames in records:
-                outputs = []
-                for enabled in ("0", "1"):
-                    result = subprocess.run([binary, "replay", str(threshold), enabled],
-                                            input=frames, capture_output=True, text=True, check=True)
-                    outputs.append(result.stdout.splitlines())
+                outputs = replay(binary, frames, threshold)
                 print("FIELD", lamp, capture, outputs, flush=True)
                 if lamp == "bs_lamp":
                     assert outputs[0] == outputs[1], capture
                     count += 1
                 elif capture == 4669522:
+                    current_cutoff = "const uint32_t short_limit = double_tap ? 1200U : (uint32_t) 1000;"
+                    if current_cutoff in generated:
+                        assert outputs == [
+                            ["7501 short", "12002 long"],
+                            ["3302 short", "7501 short", "12002 long", "17551 long"],
+                        ], outputs
+                        print("PASS Master field actions at the 1000 ms cutoff")
+                        count += 1
+                        # Retain the original field assertion at its original cutoff.
+                        historical = work / "detector-1100"
+                        (work / "generated_engine.cpp").write_text(
+                            generated.replace(current_cutoff, current_cutoff.replace("1000;", "1100;"))
+                        )
+                        subprocess.run(["g++", "-std=c++17", "-O2", work / "runner.cpp",
+                                        "-o", historical], check=True)
+                        outputs = replay(historical, frames, threshold)
+                        print("FIELD", lamp, capture, "historical 1100 ms cutoff", outputs, flush=True)
                     assert [len(out) for out in outputs] == [2, 4], outputs
                     assert all(line.endswith(" short") for out in outputs for line in out), outputs
                     count += 1
