@@ -16,7 +16,8 @@ parser.add_argument("--bs", nargs="*", type=Path, default=[])
 args = parser.parse_args()
 package = yaml.safe_load((native.parent / "reference/packages/touch_engine_adaptive.yaml").read_text())
 switch = next(item for item in package["switch"] if item["id"] == "touch_test_stepped_off")
-assert switch["restore_mode"] == "ALWAYS_OFF"
+assert switch["restore_mode"] == "RESTORE_DEFAULT_OFF"
+print("PASS stepped OFF override restores with OFF as the first-use default")
 count = 1
 
 runner = r'''
