@@ -73,6 +73,14 @@ python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
 
 The serial wrapper checks that the production YAMLs match the references and records results under `regression/fresh-results/`.
 
+Run the baseline and all supplemental release checks with:
+
+```bash
+./run_regression.sh --full
+```
+
+The full run contains **563 checks**, including the 355 baseline checks and 208 supplemental checks. The field replays use [bundled waveform fixtures](regression/fixtures/waveforms/README.md), so a fresh clone can run them. Use `./run_regression.sh --help` to list individual suites.
+
 The baseline has **355 checks** and one expected Comp persistence skip. Run suites serially because the native harness shares generated files. Native and static checks cover firmware logic and packaging expectations. ESPHome compilation and physical lamp testing provide separate evidence.
 
 ## Using the touch controls
