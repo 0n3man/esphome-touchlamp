@@ -13,3 +13,13 @@
 
 - Release reports and physical test protocols are indexed under [Engineering changes](docs/change-requests/README.md). Historical records retain their original test counts.
 - Verified the archive against the original release artifacts and checked all index links. `./run_regression.sh static` passed all 29 checks. The wrapper, fixtures, and firmware were unchanged.
+
+## Engine isolation trial
+
+- Baseline native fixture reproduced `CALIBRATION_EXTENDED` during Simple mode while passive diagnostics were active. Candidate stops adaptive processing after the shared diagnostic work and refreshes live references when Original is selected again. Simple supplies its own waveform reference/state and gesture counters.
+- The first targeted run exposed a stale relay-number diagnostic during Original calibration. Updated the relay diagnostic on observation rather than waiting for idle. Three targeted checks then passed for Simple actuation and diagnostics, fresh Original verification, and switching back.
+- Next: run `./run_regression.sh --full` in the native environment, and verify ESPHome configuration and compilation for all four lamps.
+
+- Firmware source commit `d5179d2148724228499f4d52ae12f64cd90584fa`. Full native/static runner exited 0 with 566 checks across 18 suites and the expected Comp skip. The previous switch test now waits for live Original verification and retains its original gesture assertions.
+- All four ESPHome configurations and compiles exited 0. Evidence is in `regression/engine-isolation-results/` and `regression/fresh-results/20261201T140851Z-5CYCpQ/`. The production 1.2.8 GitHub baseline stays in place while this trial is local.
+- Next: package trial 1.2.9, verify release checksums, and use the [field protocol](docs/change-requests/engine-isolation/PHYSICAL_TEST_PROTOCOL.md) to compare physical lag.
