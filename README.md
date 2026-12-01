@@ -29,9 +29,9 @@ python3 -m venv .venv-esphome
 | Command | When to use it | Checks |
 | --- | --- | ---: |
 | `./run_regression.sh` | During routine development for a quicker check of core behavior, persistence, responsiveness, and package structure. | 355 |
-| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 563 |
+| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 566 |
 
-The full run includes the baseline and 208 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
+The full run includes the baseline and 211 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
 
 Both modes check that production YAMLs match the references and write results to `regression/fresh-results/`. Run suites serially because the native harness shares generated files. One Comp persistence skip is expected. ESPHome compilation and physical lamp testing are separate from this wrapper.
 
@@ -40,7 +40,7 @@ Both modes check that production YAMLs match the references and write results to
 - **Touch Power ON Enabled** allows either engine to turn an OFF lamp on by touch. Switching it off still allows Home Assistant control and touches while the lamp is already on.
 - **Touch Double Tap Required To Turn On** selects the double-tap behavior. Check the live switch state before comparing touch trials.
 - **Touch Test - Stepped OFF Rise** allows a sharp first edge and a confirming second reading to qualify an OFF touch. This is useful on Master. Leave it enabled on Master if it improves turn-ons in your installation.
-- **Touch Test - Original Engine** selects the original adaptive detector. Leave it off to use the Simple Engine.
+- **Touch Test - Original Engine** selects the original adaptive detector. Leave it off to use the Simple Engine. In Simple mode, adaptive calibration is paused. Switching to Original starts live reference verification.
 - **Touch Test - Waveform Capture** collects about 20 seconds of raw readings in the device log. Note the approximate time, starting brightness, intended gesture and observed action when testing.
 
 In Simple mode, peak recommendations are evaluated while idle at 30-minute intervals. OFF needs 20 accepted gestures and five qualifying below-threshold excursions in OFF. ON needs the same history at each powered brightness level. The firmware leaves a recommendation unavailable when the evidence is insufficient or the peak ranges overlap. History starts fresh at reboot.

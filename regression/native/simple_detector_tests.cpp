@@ -82,6 +82,11 @@ int main(int argc, char **argv) {
     touch_original_engine.state = true;
     feed(1600, 2200, level);
     assert(!touch_power_action.calls && !touch_long_action.calls);
+    // Selection starts live calibration because Simple mode paused it.
+    for (unsigned elapsed = 0; touch_state_code != 0 && elapsed < 15000; elapsed += 50)
+      sample(50, 2200, level);
+    assert(touch_state_code == 0);
+    assert(!touch_power_action.calls && !touch_long_action.calls);
     feed(650, 2470, level);
     feed(1500, 2200, level);
     assert(touch_power_action.calls == 1 && !touch_long_action.calls);
