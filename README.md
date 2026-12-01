@@ -23,65 +23,17 @@ The production candidate was compiled on Linux with **Python 3.14.4** and **ESPH
 
 ```bash
 python3 -m venv .venv-esphome
-.venv-esphome/bin/python -m pip install 'esphome==2026.8.1'
-.venv-esphome/bin/esphome version
+.venv-esphome/bin/python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
 ```
 
-The repository and release ZIP contain [requirements-esphome.txt](requirements-esphome.txt) with the captured Python dependency versions. To recreate that environment, install with `-r requirements-esphome.txt` in a fresh ESPHome virtual environment.
+| Command | When to use it | Checks |
+| --- | --- | ---: |
+| `./run_regression.sh` | During routine development for a quicker check of core behavior, persistence, responsiveness, and package structure. | 355 |
+| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 563 |
 
-Copy the [dummy secrets template](secrets.example.yaml) beside the lamp configurations. The sample values support compile-only builds. Replace them with your own deployment values locally if you later install firmware.
+The full run includes the baseline and 208 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
 
-```bash
-cp -n secrets.example.yaml secrets.yaml
-```
-
-The API encryption key is a base64-encoded 32-byte value. Keep your local `secrets.yaml` out of Git.
-
-### Validate and compile
-
-For example, to build Master locally:
-
-```bash
-.venv-esphome/bin/esphome config master_bedroom_lamp.yaml
-.venv-esphome/bin/esphome compile master_bedroom_lamp.yaml
-```
-
-To validate and compile all four in sequence:
-
-```bash
-(
-  set -e
-  for lamp in bs_lamp.yaml ms_side_touch_lamp.yaml master_bedroom_lamp.yaml comp_room_lamp.yaml; do
-    .venv-esphome/bin/esphome config "$lamp"
-    .venv-esphome/bin/esphome compile "$lamp"
-  done
-)
-```
-
-These commands build locally. Uploading firmware is a separate action.
-
-## Run native regression tests
-
-Use a separate virtual environment with PyYAML and pytest, and install a C++17-capable `g++` through your system package manager.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
-./run_regression.sh
-```
-
-The serial wrapper checks that the production YAMLs match the references and records results under `regression/fresh-results/`.
-
-Run the baseline and all supplemental release checks with:
-
-```bash
-./run_regression.sh --full
-```
-
-The full run contains **563 checks**, including the 355 baseline checks and 208 supplemental checks. The field replays use [bundled waveform fixtures](regression/fixtures/waveforms/README.md), so a fresh clone can run them. Use `./run_regression.sh --help` to list individual suites.
-
-The baseline has **355 checks** and one expected Comp persistence skip. Run suites serially because the native harness shares generated files. Native and static checks cover firmware logic and packaging expectations. ESPHome compilation and physical lamp testing provide separate evidence.
+Both modes check that production YAMLs match the references and write results to `regression/fresh-results/`. Run suites serially because the native harness shares generated files. One Comp persistence skip is expected. ESPHome compilation and physical lamp testing are separate from this wrapper.
 
 ## Using the touch controls
 
@@ -101,6 +53,6 @@ The first production candidate is **1.2.8**, with firmware source at `8e477f4`. 
 sha256sum -c SHA256SUMS
 ```
 
-Keep credentials, local diagnostics, generated firmware, and build caches outside published source. Physical test results depend on the lamp, wiring, and installation.
+Browse [implementation reports and physical test protocols](docs/change-requests/README.md) in the repository. Keep credentials, local diagnostics, generated firmware, and build caches outside published source. Physical test results depend on the lamp, wiring, and installation.
 
 For development handoff, read [HANDOFF.md](HANDOFF.md) and [STATUS.md](STATUS.md). See [CODEX_START.md](CODEX_START.md) to resume the project in Codex.
