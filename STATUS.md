@@ -41,3 +41,14 @@
 
 - Source commit `5d97aab8bfdc9a1002f0f578cb8453757e3f95e2`. Full suite exited 0 with 570 checks across 19 suites and the expected Comp skip. All four ESPHome configs and compiles exited 0, and each expanded config had all seven expected categories. Evidence in `regression/entity-category-results/` and `regression/fresh-results/20261202T131534Z-WHvy1j/`. The category update and the prior isolation trial remain on the local development branch.
 - Next: package and validate 1.2.10 via `python3 /tmp/package-entity-categories.py`, then verify the [Home Assistant groups](docs/change-requests/entity-categories/PHYSICAL_TEST_PROTOCOL.md) after a separately authorized installation.
+- Packaged 1.2.10 and verified all five checksums and the incremental diff against 1.2.9. Recheck with `cd release/entity-categories && sha256sum -c SHA256SUMS`. No lamp was deployed and nothing was pushed.
+
+## Home Assistant selector categories
+
+- The 1.2.10 baseline publishes Stepped OFF Rise and Original Engine as diagnostics. Scope is to change those two categories to Configuration.
+- Next: update the shared YAML and its reference, extend the category check, then run the full suite and ESPHome compile verification.
+
+- Changed only the two shared switch category values. Production and reference package match. Targeted category validation passed on all four lamp definitions. Next: run `./run_regression.sh --full` and the four ESPHome builds.
+
+- Source commit `1e9f5bdb6f8609bf926de3b463d33a4e5bc912f1`. All four ESPHome configs and compiles exited 0. The expanded configurations had the new categories and the same seven prior categories. The full regression wrapper is finishing. Next: check its final summary, archive the report and package 1.2.11.
+- The full suite exited 0 with all 570 checks and the expected Comp skip. Evidence in `regression/selector-category-results/` and `regression/fresh-results/20261202T133447Z-Dd5NOE/`. Next: package with `python3 /tmp/package-selector-categories.py` and verify the checksums.
