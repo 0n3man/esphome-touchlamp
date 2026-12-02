@@ -23,3 +23,21 @@
 - Firmware source commit `d5179d2148724228499f4d52ae12f64cd90584fa`. Full native/static runner exited 0 with 566 checks across 18 suites and the expected Comp skip. The previous switch test now waits for live Original verification and retains its original gesture assertions.
 - All four ESPHome configurations and compiles exited 0. Evidence is in `regression/engine-isolation-results/` and `regression/fresh-results/20261201T140851Z-5CYCpQ/`. The production 1.2.8 GitHub baseline stays in place while this trial is local.
 - Next: package trial 1.2.9, verify release checksums, and use the [field protocol](docs/change-requests/engine-isolation/PHYSICAL_TEST_PROTOCOL.md) to compare physical lag.
+- Trial 1.2.9 is packaged in `release/engine-isolation/`. All five checksums passed, all 1,217 ZIP entries verified, and the incremental patch reproduced all four changed firmware and native fixture source files against 1.2.8. Recheck with `cd release/engine-isolation && sha256sum -c SHA256SUMS`. The next step is the physical trial. Nothing was deployed or pushed.
+
+## Offline Simple release timing experiment
+
+- Replayed the 1.2.9 BS detector against 55 historical clips, four recent clips, and seven synthetic controls. Ran the current release rule, three proportional return bands and one guarded variant in an isolated native harness. No source, YAML, release artifact or deployment was changed.
+- The guarded variant kept both recent result classifications and advanced the two delayed actions by 250 and 255 ms. The first comparison seeded the in-progress gesture from its firmware result because capture started after onset. Physical relay states were treated as recorded inputs. Replays cannot infer what an earlier physical relay action would do to later samples.
+- All variants added an unverified short action in historical clip 2104681. No extra action appeared in the four isolated HA controls. The proportional versions cut a synthetic ongoing hold short. The guarded version avoided single-step dips but still cut a hold short when the signal dipped in two stages. Keep the current rule.
+- Reproduce with `.venv/bin/python /tmp/touch-release-replay.cW0i8l/replay.py`. Exit 0. Results at `/tmp/touch-release-replay.cW0i8l/results.txt`.
+
+## Home Assistant entity categories
+
+- The 1.2.9 baseline fixture confirmed that all seven requested controls lacked category metadata on each of the four lamps.
+- Scope is category metadata only. Next: add diagnostic/config categories, synchronize references, and verify all four effective configurations and full regression.
+
+- Added four diagnostic categories and three configuration categories, including the lamp-local Touch Disable entries. Production and reference files are synchronized. Four targeted cases passed. The full suite now expects 570 checks. Next: run the full suite and compile each lamp.
+
+- Source commit `5d97aab8bfdc9a1002f0f578cb8453757e3f95e2`. Full suite exited 0 with 570 checks across 19 suites and the expected Comp skip. All four ESPHome configs and compiles exited 0, and each expanded config had all seven expected categories. Evidence in `regression/entity-category-results/` and `regression/fresh-results/20261202T131534Z-WHvy1j/`. The category update and the prior isolation trial remain on the local development branch.
+- Next: package and validate 1.2.10 via `python3 /tmp/package-entity-categories.py`, then verify the [Home Assistant groups](docs/change-requests/entity-categories/PHYSICAL_TEST_PROTOCOL.md) after a separately authorized installation.

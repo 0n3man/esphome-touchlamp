@@ -25,5 +25,6 @@ Each directory retains the original implementation report and physical test prot
 | 1.2.7 | Timing from the first stepped OFF edge | [Report](first-edge/IMPLEMENTATION_REPORT.md) | [Protocol](first-edge/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.8 | Simple Engine peak recommendations | [Report](simple-advisory/IMPLEMENTATION_REPORT.md) | [Protocol](simple-advisory/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.9 | Pause adaptive processing in Simple mode | [Report](engine-isolation/IMPLEMENTATION_REPORT.md) | [Protocol](engine-isolation/PHYSICAL_TEST_PROTOCOL.md) |
+| 1.2.10 | Home Assistant entity categories | [Report](entity-categories/IMPLEMENTATION_REPORT.md) | [Protocol](entity-categories/PHYSICAL_TEST_PROTOCOL.md) |
 
 ECR-001 and First-visit shipped without a separate physical test protocol. Their implementation reports include the available physical validation notes.
