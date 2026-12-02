@@ -1,6 +1,6 @@
 # Current tasks
 
-The 1.2.8 production candidate has passed native regression and all four ESPHome builds. The Simple Engine is the active development target.
+The 1.2.12 firmware in Git tag `v1.0.1` passed the full regression suite and all four ESPHome builds. The Simple Engine is the active development target.
 
 - Collect normal-use feedback on Master, BS, MS, and Comp. For reproducible misses, capture the waveform, starting relay state, live switches, and approximate time.
 - Observe the read-only OFF and ON peak recommendations under normal Simple Engine use. Count and separation requirements are in [HANDOFF.md](HANDOFF.md).

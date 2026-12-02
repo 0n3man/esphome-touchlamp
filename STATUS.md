@@ -1,7 +1,7 @@
 # Project status
 
-- **Current firmware candidate:** `simple-detector-1.2.8-master-trial`, source `8e477f49cd08f79b2202625edd5c03f4fa22dc75`. Simple Engine is the default. The Original Engine remains an opt-in fallback.
-- **Verified:** **563 native and static checks** across 17 suites, including 355 baseline checks and 208 supplemental checks, with one expected Comp persistence skip. ESPHome configuration and compilation passed for BS, MS, Master and Comp with ESPHome 2026.8.1. [Implementation report](docs/change-requests/simple-advisory/IMPLEMENTATION_REPORT.md).
+- **Current release:** Git tag `v1.0.1`, firmware `simple-detector-1.2.12-power-control`, firmware source `b792787a1d671caa06da8a043dbb112980d3cfb2`. Simple Engine is the default. The Original Engine remains an opt-in fallback.
+- **Verified:** **570 native and static checks** across 19 suites, including 355 baseline checks and 215 supplemental checks, with one expected Comp persistence skip. ESPHome configuration and compilation passed for BS, MS, Master and Comp with ESPHome 2026.8.1. [Implementation report](docs/change-requests/power-control/IMPLEMENTATION_REPORT.md).
 - **Recovery after a VM rebuild:** clone `main`, follow [README.md](README.md), then activate the native virtual environment and run `./run_regression.sh --full`. Set up the separate ESPHome environment and use the dummy secrets template to validate and compile. Restore deployment credentials from your private backup for any later installation.
 - **Next field work:** continue ordinary use on the Simple Engine. Capture annotated misses and observe the advisory fields. See [TASKS.md](TASKS.md).
 
@@ -61,3 +61,4 @@
 
 - Removed the single category line and synchronized the reference. All four targeted checks passed. Source commit `b792787a1d671caa06da8a043dbb112980d3cfb2`. Reviewed the diff and verified lamp YAML equality with 1.2.11. Next: collect the full runner and ESPHome exits under `regression/power-control-results/`.
 - Full suite exited 0 with 570 checks and the expected Comp skip. All four ESPHome configs and compiles exited 0, and each expanded config confirmed the expected controls. Evidence in `regression/power-control-results/` and `regression/fresh-results/20261202T134239Z-UA3Hsz/`. Next: package with `python3 /tmp/package-power-control.py`.
+- Packaged 1.2.12 and verified all five checksums and the incremental diff against 1.2.11. Recheck with `cd release/power-control && sha256sum -c SHA256SUMS`. No lamp was deployed and nothing was pushed.

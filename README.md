@@ -41,13 +41,25 @@ Both modes check that production YAMLs match the references and write results to
 - **Touch Double Tap Required To Turn On** selects the double-tap behavior. Check the live switch state before comparing touch trials.
 - **Touch Test - Stepped OFF Rise** allows a sharp first edge and a confirming second reading to qualify an OFF touch. This is useful on Master. Leave it enabled on Master if it improves turn-ons in your installation.
 - **Touch Test - Original Engine** selects the original adaptive detector. Leave it off to use the Simple Engine. In Simple mode, adaptive calibration is paused. Switching to Original starts live reference verification.
-- **Touch Test - Waveform Capture** collects about 20 seconds of raw readings in the device log. Note the approximate time, starting brightness, intended gesture and observed action when testing.
 
 In Simple mode, peak recommendations are evaluated while idle at 30-minute intervals. OFF needs 20 accepted gestures and five qualifying below-threshold excursions in OFF. ON needs the same history at each powered brightness level. The firmware leaves a recommendation unavailable when the evidence is insufficient or the peak ranges overlap. History starts fresh at reboot.
 
+## Diagnostics
+
+All four controls are available with the Simple Engine selected.
+
+| Diagnostic | What it records and when to use it |
+| --- | --- |
+| **Calibration Experiment Diagnostics** | Publishes roughly one-second signal summaries, including the raw median, range, and time since the relay changed. Use it to see how the signal settles or drifts. Adaptive calibration stays paused in Simple mode. |
+| **Dump Touch History** | Writes up to about three minutes of one-second summaries to the device log. Use it just after a missed touch or lag episode when waveform capture was off. The summaries can show a sustained shift but may hide the shape of a quick touch. |
+| **Touch Diagnostic Trace** | Logs periodic signal status and `SIMPLE_PEAK_STATS` at the advisory check. Use the accepted and rejected counts by relay state to see whether the lamp has enough observations to recommend an OFF or ON peak minimum. |
+| **Touch Test - Waveform Capture** | Logs raw sensor readings, relay state, touch reference, and detector state about every 50 ms for up to 20 seconds. Use it for missed, misclassified, or delayed touches, especially in rapid succession. |
+
+When collecting a waveform, start the capture before the test and note the approximate time, starting brightness, intended gesture, and observed lamp action. For rapid touches, note their order so the log can be matched to the individual attempts.
+
 ## Releases and verification
 
-The first production candidate is **1.2.8**, with firmware source at `8e477f4`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
+Git tag **`v1.0.1`** marks the source and documentation for firmware **1.2.12**, built from firmware commit `b792787`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
 
 ```bash
 sha256sum -c SHA256SUMS
