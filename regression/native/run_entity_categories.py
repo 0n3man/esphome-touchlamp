@@ -15,7 +15,7 @@ expected = {
     "bs_touch_diagnostics": "diagnostic",
     "bs_hand_contact": "diagnostic",
     "touch_double_tap_required": "config",
-    "touch_power_on_enabled": "config",
+    "touch_power_on_enabled": None,
     "touch_disabled": "config",
     "touch_test_stepped_off": "config",
     "touch_original_engine": "config",

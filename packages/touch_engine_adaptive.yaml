@@ -700,7 +700,6 @@ switch:
 - platform: template
   name: Touch Power ON Enabled
   id: touch_power_on_enabled
-  entity_category: config
   optimistic: true
   restore_mode: RESTORE_DEFAULT_ON
 - platform: template
