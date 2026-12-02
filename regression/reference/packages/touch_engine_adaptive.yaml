@@ -682,13 +682,13 @@ switch:
 - platform: template
   name: Touch Test - Stepped OFF Rise
   id: touch_test_stepped_off
-  entity_category: diagnostic
+  entity_category: config
   optimistic: true
   restore_mode: RESTORE_DEFAULT_OFF
 - platform: template
   name: Touch Test - Original Engine
   id: touch_original_engine
-  entity_category: diagnostic
+  entity_category: config
   optimistic: true
   restore_mode: RESTORE_DEFAULT_OFF
 - platform: template

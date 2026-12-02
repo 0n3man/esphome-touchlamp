@@ -17,12 +17,16 @@ expected = {
     "touch_double_tap_required": "config",
     "touch_power_on_enabled": "config",
     "touch_disabled": "config",
+    "touch_test_stepped_off": "config",
+    "touch_original_engine": "config",
 }
+baseline_categories = {"touch_test_stepped_off": "diagnostic", "touch_original_engine": "diagnostic"}
 shared_entities = shared["switch"] + shared["button"]
 for lamp in ("bs_lamp", "ms_side_touch_lamp", "master_bedroom_lamp", "comp_room_lamp"):
     config = yaml.load((root / f"{lamp}.yaml").read_text(), Loader=yaml.BaseLoader)
     entities = shared_entities + config["switch"]
     for entity_id, category in expected.items():
         entity, = [item for item in entities if item.get("id") == entity_id]
-        assert entity.get("entity_category") == (None if args.baseline else category), (lamp, entity_id)
-    print(f"PASS {lamp} seven entity categories")
+        wanted = baseline_categories.get(entity_id) if args.baseline else category
+        assert entity.get("entity_category") == wanted, (lamp, entity_id)
+    print(f"PASS {lamp} {len(expected)} entity categories")
