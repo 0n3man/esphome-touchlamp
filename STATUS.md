@@ -62,3 +62,12 @@
 - Removed the single category line and synchronized the reference. All four targeted checks passed. Source commit `b792787a1d671caa06da8a043dbb112980d3cfb2`. Reviewed the diff and verified lamp YAML equality with 1.2.11. Next: collect the full runner and ESPHome exits under `regression/power-control-results/`.
 - Full suite exited 0 with 570 checks and the expected Comp skip. All four ESPHome configs and compiles exited 0, and each expanded config confirmed the expected controls. Evidence in `regression/power-control-results/` and `regression/fresh-results/20261202T134239Z-UA3Hsz/`. Next: package with `python3 /tmp/package-power-control.py`.
 - Packaged 1.2.12 and verified all five checksums and the incremental diff against 1.2.11. Recheck with `cd release/power-control && sha256sum -c SHA256SUMS`. No lamp was deployed and nothing was pushed.
+
+## Internal Wi-Fi signal diagnostic
+
+- Verified no Wi-Fi RSSI sensor in the 1.2.12 baseline and that all four lamp web servers expose internal entities. Added a shared 30-second internal Wi-Fi Signal Strength sensor and synchronized the regression reference. Next: validate the merged configs, run the full regression suite, and build each lamp.
+
+- Source commit `e3dfadc4eb6f51e05a93e77f4d3d328b73c06300`. Four targeted checks passed. BS expanded configuration shows an internal diagnostic sensor, dBm units, 30-second updates and internal web display enabled. The full wrapper and four ESPHome builds are running. Next: collect their exits in `regression/wifi-signal-results/`.
+
+- The full regression wrapper exited 0 with 570 checks and the expected Comp skip. Results are in `regression/fresh-results/20261202T232506Z-tH0Ewy/`. BS and Comp ESPHome config/compile checks exited 0. Next: finish Master and MS, verify the merged RSSI definitions, and package 1.2.13.
+- All four ESPHome config/compile runs exited 0 and all four merged configs passed the internal RSSI check. Evidence in `regression/wifi-signal-results/`. Next: package with `python3 /tmp/package-wifi-signal.py` and verify archive checksums.
