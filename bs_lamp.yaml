@@ -175,6 +175,7 @@ switch:
 - platform: template
   name: touch disabled
   id: touch_disabled
+  entity_category: config
   restore_mode: ALWAYS_OFF
   optimistic: true
 output:

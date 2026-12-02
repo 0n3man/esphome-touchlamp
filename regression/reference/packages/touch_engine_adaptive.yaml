@@ -700,16 +700,19 @@ switch:
 - platform: template
   name: Touch Power ON Enabled
   id: touch_power_on_enabled
+  entity_category: config
   optimistic: true
   restore_mode: RESTORE_DEFAULT_ON
 - platform: template
   name: Calibration Experiment Diagnostics
   id: touch_experiment_enabled
+  entity_category: diagnostic
   optimistic: true
   restore_mode: ALWAYS_OFF
 - platform: template
   name: Touch Test - Hand Contact
   id: bs_hand_contact
+  entity_category: diagnostic
   optimistic: true
   restore_mode: ALWAYS_OFF
   on_turn_on:
@@ -723,11 +726,13 @@ switch:
 - platform: template
   name: Touch Double Tap Required To Turn On
   id: touch_double_tap_required
+  entity_category: config
   optimistic: true
   restore_mode: ${touch_double_tap_restore_mode}
 - platform: template
   name: Touch Diagnostic Trace
   id: bs_touch_diagnostics
+  entity_category: diagnostic
   optimistic: true
   restore_mode: ALWAYS_OFF
 button:
@@ -741,6 +746,7 @@ button:
 - platform: template
   name: Dump Touch History (v38)
   id: bs_dump_touch_history
+  entity_category: diagnostic
   on_press:
   - lambda: 'id(bs_dump_history_request) = true;
 
