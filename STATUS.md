@@ -52,3 +52,12 @@
 
 - Source commit `1e9f5bdb6f8609bf926de3b463d33a4e5bc912f1`. All four ESPHome configs and compiles exited 0. The expanded configurations had the new categories and the same seven prior categories. The full regression wrapper is finishing. Next: check its final summary, archive the report and package 1.2.11.
 - The full suite exited 0 with all 570 checks and the expected Comp skip. Evidence in `regression/selector-category-results/` and `regression/fresh-results/20261202T133447Z-Dd5NOE/`. Next: package with `python3 /tmp/package-selector-categories.py` and verify the checksums.
+- Packaged 1.2.11 and verified all five checksums and the incremental diff against 1.2.10. Recheck with `cd release/selector-categories && sha256sum -c SHA256SUMS`. No lamp was deployed and nothing was pushed.
+
+## Touch Power ON Enabled in Controls
+
+- The 1.2.11 category fixture passed on all four lamps with Touch Power ON Enabled in Configuration. Scope is to remove its category so Home Assistant lists it in Controls.
+- Next: synchronize the shared package, run the expanded-category check and verify all 570 native/static checks and four ESPHome builds.
+
+- Removed the single category line and synchronized the reference. All four targeted checks passed. Source commit `b792787a1d671caa06da8a043dbb112980d3cfb2`. Reviewed the diff and verified lamp YAML equality with 1.2.11. Next: collect the full runner and ESPHome exits under `regression/power-control-results/`.
+- Full suite exited 0 with 570 checks and the expected Comp skip. All four ESPHome configs and compiles exited 0, and each expanded config confirmed the expected controls. Evidence in `regression/power-control-results/` and `regression/fresh-results/20261202T134239Z-UA3Hsz/`. Next: package with `python3 /tmp/package-power-control.py`.
