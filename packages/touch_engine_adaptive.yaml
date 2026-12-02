@@ -104,6 +104,11 @@ globals:
   restore_value: false
   initial_value: '0'
 sensor:
+- platform: wifi_signal
+  name: Wi-Fi Signal Strength
+  internal: true
+  entity_category: diagnostic
+  update_interval: 30s
 - platform: template
   name: Recommended Touch OFF Peak Minimum
   id: touch_recommended_off_peak

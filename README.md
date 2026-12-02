@@ -46,7 +46,7 @@ In Simple mode, peak recommendations are evaluated while idle at 30-minute inter
 
 ## Diagnostics
 
-All four controls are available with the Simple Engine selected.
+All four controls are available with the Simple Engine selected. The lamp web page also shows **Wi-Fi Signal Strength**, refreshed every 30 seconds in dBm. Values closer to zero are stronger. This internal sensor stays on the lamp web page.
 
 | Diagnostic | What it records and when to use it |
 | --- | --- |
