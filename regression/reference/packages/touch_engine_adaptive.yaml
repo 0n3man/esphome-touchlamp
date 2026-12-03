@@ -1,4 +1,16 @@
 globals:
+- id: touch_test_start_requested
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: touch_test_next_requested
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: touch_test_miss_requested
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 - id: touch_learned_diagnostic
   type: std::string
   restore_value: false
@@ -351,7 +363,10 @@ interval:
       // One subthreshold sharp edge may be confirmed by the next raw update.
       static bool edge_pending = false;
       static uint32_t edge_at = 0;
-      static float edge_origin = 0, edge_threshold = 0, edge_minimum = 0;
+      static float edge_origin = 0, edge_threshold = 0, edge_minimum = 0, edge_first_delta = 0;
+      static float first_delta = 0, crossing_delta = 0, crossing_gate = 0, crossing_step = 0;
+      static uint32_t crossing_at = 0;
+      static bool stepped_onset = false;
       static int edge_sign = 0;
       static bool pending_tap = false;
       static uint32_t first_release = 0;
@@ -386,8 +401,103 @@ interval:
                  (int)id(touch_test_stepped_off).state, (int)id(touch_double_tap_required).state);
       }
       gate_trace_active = gate_trace;
-      if (!enabled && !enabled_before) return;
       const uint8_t relay = (uint8_t) ${touch_state_expression};
+      const bool test_active = enabled && id(touch_test_session).state;
+      static const uint8_t test_steps = std::string("${touch_state_expression}").find("power_switch") != std::string::npos ? 3 : 5;
+      static bool test_was_active = false;
+      static uint32_t test_cycle = 0, test_marked_at = 0, last_test_edge = 0;
+      static uint8_t test_step = 0, test_relay = 0, test_matches = 0, test_on_levels = 0;
+      static bool test_pending = false;
+      struct TestSample { uint32_t time; float raw; uint8_t relay; };
+      static constexpr unsigned test_capacity = 80;
+      static TestSample test_history[test_capacity] = {}, miss_samples[test_capacity] = {};
+      static unsigned test_next = 0, test_count = 0, miss_next = 0, miss_count = 0;
+      static uint32_t miss_at = 0;
+      const auto finish_attempt = [&](bool matched) {
+        test_pending = false;
+        if (matched) {
+          ++test_matches;
+          if (test_step > 1 && test_step < test_steps) test_on_levels |= 1U << test_relay;
+        }
+        if (test_step == test_steps) {
+          ESP_LOGI("touch_test", "CYCLE_END t=%lu cycle=%lu matches=%u attempts=%u on_mask=%u",
+                   (unsigned long)now, (unsigned long)test_cycle,
+                   (unsigned)test_matches, (unsigned)test_step, (unsigned)test_on_levels);
+        }
+      };
+      if (test_active != test_was_active) {
+        test_was_active = test_active;
+        ESP_LOGI("touch_test", "%s t=%lu off=%.1f on=%.1f stepped=%d double=%d",
+                 test_active ? "SESSION_START" : "SESSION_END", (unsigned long)now,
+                 id(bs_off_min_peak).state, id(bs_on_min_peak).state,
+                 (int)id(touch_test_stepped_off).state, (int)id(touch_double_tap_required).state);
+        test_cycle = 0;
+        test_step = 0;
+        test_pending = false;
+        test_count = test_next = 0;
+        last_test_edge = now - 250;
+      }
+      if (test_active) {
+        const float sample = (float) id(touch_sensor)->get_value() / (float) ${touch_raw_scale};
+        if (std::isfinite(sample) && sample > 0.0f) {
+          test_history[test_next] = {now, sample, relay};
+          test_next = (test_next + 1) % test_capacity;
+          if (test_count < test_capacity) ++test_count;
+        }
+        if (test_pending && now - test_marked_at > 12000) {
+          ESP_LOGI("touch_test", "ATTEMPT_TIMEOUT t=%lu cycle=%lu step=%u",
+                   (unsigned long)now, (unsigned long)test_cycle, (unsigned)test_step);
+          finish_attempt(false);
+        }
+
+        // Record a miss before consuming a new marker, so it belongs to the prior attempt.
+        if (id(touch_test_miss_requested)) {
+          ESP_LOGI("touch_test", "MISS t=%lu cycle=%lu step=%u relay=%u",
+                   (unsigned long)now, (unsigned long)test_cycle, (unsigned)test_step, (unsigned)relay);
+          if (test_pending) finish_attempt(false);
+          if (miss_next == miss_count) {
+            miss_at = now;
+            miss_next = 0;
+            miss_count = test_count;
+            ESP_LOGI("touch_test", "MISS_BUFFER mark=%lu samples=%u", (unsigned long)miss_at, miss_count);
+            for (unsigned i = 0; i < miss_count; ++i)
+              miss_samples[i] = test_history[(test_next + test_capacity - test_count + i) % test_capacity];
+          } else {
+            ESP_LOGI("touch_test", "MISS_BUFFER_BUSY t=%lu", (unsigned long)now);
+          }
+        }
+
+        if (id(touch_test_start_requested) || id(touch_test_next_requested)) {
+          const bool start = id(touch_test_start_requested);
+          if (id(touch_double_tap_required).state || !id(touch_power_on_enabled).state || direction != 0 ||
+              (start ? relay != 0 : test_step == 0 || test_step >= test_steps || test_pending || relay == 0)) {
+            ESP_LOGI("touch_test", "MARK_BLOCKED t=%lu relay=%u step=%u pending=%d double=%d power_on=%d busy=%d",
+                     (unsigned long)now, (unsigned)relay, (unsigned)test_step, (int)test_pending,
+                     (int)id(touch_double_tap_required).state, (int)id(touch_power_on_enabled).state, direction != 0);
+          } else {
+            if (start) {
+              test_cycle = now;
+              test_step = test_matches = test_on_levels = 0;
+            }
+            ++test_step;
+            test_relay = relay;
+            test_marked_at = now;
+            test_pending = true;
+            ESP_LOGI("touch_test", "ATTEMPT t=%lu cycle=%lu step=%u expected=%s relay=%u slider=%.1f",
+                     (unsigned long)now, (unsigned long)test_cycle, (unsigned)test_step,
+                     test_step == 1 || test_step == test_steps ? "short" : "long", (unsigned)relay,
+                     relay == 0 ? id(bs_off_min_peak).state : id(bs_on_min_peak).state);
+          }
+        }
+      }
+      id(touch_test_start_requested) = id(touch_test_next_requested) = id(touch_test_miss_requested) = false;
+      // Limit the burst so copying a missed attempt into the log stays bounded.
+      for (unsigned n = 0; n < 4 && miss_next < miss_count; ++n, ++miss_next) {
+        const auto &sample = miss_samples[miss_next];
+        ESP_LOGI("touch_test", "MISS_SAMPLE mark=%lu n=%u t=%lu relay=%u raw=%.2f",
+                 (unsigned long)miss_at, miss_next, (unsigned long)sample.time, (unsigned)sample.relay, sample.raw);
+      }
+      if (!enabled && !enabled_before) return;
       if (!enabled || !enabled_before || relay != last_relay) {
         if (enabled && !enabled_before) {
           id(touch_recommended_off_peak).publish_state(advisory_value[0]);
@@ -518,6 +628,12 @@ interval:
             direction = edge_sign;
             origin = edge_origin;
             peak = displacement;
+            first_delta = edge_first_delta;
+            crossing_delta = displacement * edge_sign;
+            crossing_gate = edge_threshold;
+            crossing_step = step;
+            crossing_at = now;
+            stepped_onset = true;
             minimum = edge_minimum;
             onset = edge_at;
             falling = returning = false;
@@ -561,6 +677,12 @@ interval:
                      (unsigned long)now, id(bs_off_min_peak).state, threshold, delta, step,
                      (int)sharp, direct ? "accepted" : pending ? "pending" : "blocked");
           }
+          if (test_active && matching_edge && fabsf(delta) >= 20.0f && now - last_test_edge >= 250) {
+            last_test_edge = now;
+            ESP_LOGI("touch_test", "EDGE t=%lu relay=%u delta=%.1f step=%.1f base=%.1f gate=%.1f minimum=%.1f marked=%d",
+                     (unsigned long)now, (unsigned)relay, delta, step, center, threshold, gate,
+                     (int)test_pending);
+          }
           if (!away && !direct && matching_edge && advisory_sign == 0 &&
               fabsf(delta) >= 0.5f * threshold && fabsf(delta) < gate) {
             advisory_sign = delta > 0 ? 1 : -1;
@@ -574,6 +696,7 @@ interval:
             edge_pending = true;
             edge_at = now;
             edge_origin = center;
+            edge_first_delta = delta;
             edge_threshold = threshold;
             edge_minimum = gate;
             edge_sign = delta > 0 ? 1 : -1;
@@ -582,6 +705,11 @@ interval:
             direction = delta > 0 ? 1 : -1;
             origin = center;
             peak = fabsf(delta);
+            first_delta = crossing_delta = delta;
+            crossing_gate = threshold;
+            crossing_step = step;
+            crossing_at = now;
+            stepped_onset = false;
             minimum = gate;
             onset = now;
             falling = returning = false;
@@ -642,10 +770,20 @@ interval:
         } else {
           id(touch_rejected_count) = ++simple_rejected;
         }
-        ESP_LOGI("touch_simple", "RESULT relay=%u dir=%d onset=%lu fall=%lu return=%lu duration=%lu peak=%.1f origin=%.1f action=%s minimum=%.1f",
+        ESP_LOGI("touch_simple", "RESULT relay=%u dir=%d onset=%lu fall=%lu return=%lu duration=%lu peak=%.1f origin=%.1f action=%s minimum=%.1f path=%s first_delta=%.1f crossing_delta=%.1f gate=%.1f crossing_step=%.1f crossing_t=%lu",
                  (unsigned)relay, direction, (unsigned long)onset,
                  (unsigned long)(falling ? fall_at : return_at), (unsigned long)return_at,
-                 (unsigned long)duration, peak, origin, outcome, minimum);
+                 (unsigned long)duration, peak, origin, outcome, minimum,
+                 stepped_onset ? "stepped" : "direct", first_delta, crossing_delta, crossing_gate,
+                 crossing_step, (unsigned long)crossing_at);
+        if (test_active && test_pending && relay == test_relay && onset - test_marked_at <= 12000) {
+          const bool short_expected = test_step == 1 || test_step == test_steps;
+          const bool matched = std::strcmp(outcome, short_expected ? "short" : "long") == 0;
+          ESP_LOGI("touch_test", "ATTEMPT_RESULT t=%lu cycle=%lu step=%u onset=%lu observed=%s match=%d",
+                   (unsigned long)now, (unsigned long)test_cycle, (unsigned)test_step,
+                   (unsigned long)onset, outcome, (int)matched);
+          finish_attempt(matched);
+        }
         direction = 0;
         count = next = 0;
         return;
@@ -739,7 +877,28 @@ switch:
   entity_category: diagnostic
   optimistic: true
   restore_mode: ALWAYS_OFF
+- platform: template
+  name: Touch Test Session
+  id: touch_test_session
+  entity_category: diagnostic
+  optimistic: true
+  restore_mode: ALWAYS_OFF
 button:
+- platform: template
+  name: Start Touch Test Cycle
+  entity_category: diagnostic
+  on_press:
+  - lambda: id(touch_test_start_requested) = true;
+- platform: template
+  name: Mark Next Test Touch
+  entity_category: diagnostic
+  on_press:
+  - lambda: id(touch_test_next_requested) = true;
+- platform: template
+  name: Missed Test Touch
+  entity_category: diagnostic
+  on_press:
+  - lambda: id(touch_test_miss_requested) = true;
 - platform: template
   name: Recover Touch (v40)
   id: bs_recover_touch

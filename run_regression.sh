@@ -14,7 +14,7 @@ for f in packages/touch_engine_adaptive.yaml bs_lamp.yaml ms_side_touch_lamp.yam
 done
 baseline=(behavior persistence responsiveness away peak onset static)
 supplemental=(master-cutoff off-gate persistence-status stepped-field simple-field
-              waveform reference-correction first-visit off-follow-through simple-advisory engine-isolation entity-categories)
+              waveform reference-correction first-visit off-follow-through simple-advisory engine-isolation entity-categories guided-touch)
 if (($# == 0)); then
  set -- "${baseline[@]}"
 elif [[ $# == 1 && $1 == --full ]]; then
@@ -69,6 +69,7 @@ for suite in "$@"; do
  simple-advisory) expected=6; cmd=("$python_bin" -u native/run_simple_advisory.py);;
  engine-isolation) expected=3; cmd=("$python_bin" -u native/run_engine_isolation.py);;
  entity-categories) expected=4; cmd=("$python_bin" -u native/run_entity_categories.py);;
+ guided-touch) expected=6; cmd=("$python_bin" -u native/run_guided_touch.py);;
  esac
  printf '%q ' "${cmd[@]}" > "$out/$suite.command.txt"; printf '\n' >> "$out/$suite.command.txt"
  start=$SECONDS

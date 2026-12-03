@@ -62,9 +62,9 @@ python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
 | Command | When to use it | Checks |
 | - | - | -: |
 | `./run_regression.sh` | During routine development for a quicker check of core behavior, persistence, responsiveness, and package structure. | 355 |
-| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 570 |
+| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 576 |
 
-The full run includes the baseline and 215 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
+The full run includes the baseline and 221 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
 
 Both modes check that production YAMLs match the references and write results to `regression/fresh-results/`. Run suites serially because the native harness shares generated files. One Comp persistence skip is expected. ESPHome compilation and physical lamp testing are separate from this wrapper.
 
@@ -92,6 +92,14 @@ All four controls are available with the Simple Engine selected. With firmware 1
 | **Touch Test - Waveform Capture** | Logs raw sensor readings, relay state, touch reference, and detector state about every 50 ms for up to 20 seconds. Use it for missed, misclassified, or delayed touches, especially in rapid succession. |
 
 When collecting a waveform, start the capture before the test and note the approximate time, starting brightness, intended gesture, and observed lamp action. For rapid touches, note their order so the log can be matched to the individual attempts.
+
+### Guided threshold testing
+
+Enable **Touch Test Session** in Diagnostics while using the Simple Engine. For guided cycles, leave **Touch Power ON Enabled** on and **Double Tap** off. Start from OFF and press **Start Touch Test Cycle** just before your first short touch. Before each subsequent touch, press **Mark Next Test Touch**, then perform the gesture. Wait for the lamp to respond before marking the next attempt.
+
+On a three-level lamp, do one short touch from OFF, one long touch at each brightness level, then one short touch to turn it OFF. On Comp, use short, long, short. If a touch gets no action, press **Missed Test Touch** promptly. The log includes up to about four seconds of readings from immediately before the button press. Restart the cycle from OFF if a missed touch leaves the lamp at the wrong level.
+
+Leave the session on between cycles to collect ordinary operation and quiet-period evidence. For an initial comparison, aim for about ten cycles spread across the day and two quiet windows between midnight and 5 a.m. Turn the session off when you finish. The grouped `touch_test` entries and `touch_simple` results are intended for offline evaluation. The session does not change sliders or issue lamp actions. Preserve Home Assistant timestamps and note any intentional overnight use or automation.
 
 ## Useful things to know
 
