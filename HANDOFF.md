@@ -2,7 +2,7 @@
 
 ## Start here
 
-Use the verified **1.2.12 firmware** in Git tag `v1.0.1`, firmware source commit `b792787a1d671caa06da8a043dbb112980d3cfb2`. Start from the repository `main` and read [README.md](README.md), [AGENTS.md](AGENTS.md), [TASKS.md](TASKS.md), and [STATUS.md](STATUS.md). The original threshold-onset release marks the historical import. The calibration correction and waveform work are already in the current history.
+Use the verified **1.2.13 firmware** in Git tag `v1.0.1`, firmware source commit `e3dfadc4eb6f51e05a93e77f4d3d328b73c06300`. Start from the repository `main` and read [README.md](README.md), [AGENTS.md](AGENTS.md), [TASKS.md](TASKS.md), and [STATUS.md](STATUS.md). The original threshold-onset release marks the historical import. The calibration correction and waveform work are already in the current history.
 
 The [shared package](packages/touch_engine_adaptive.yaml) contains two detectors. **Simple is the default and the primary target for current touch behavior.** The `Touch Test - Original Engine` switch selects the original adaptive detector when on. That switch restores its saved setting, so verify its live value when analyzing logs. The Original Engine owns adaptive calibration and persistence. That work pauses with Simple selected, while waveform and shared diagnostics stay available. Switching back to Original starts live reference verification. Investigate Simple Engine gestures through `touch_simple` logs and familiar relay and waveform events. Preserve the original path as a fallback.
 
@@ -19,6 +19,6 @@ The [shared package](packages/touch_engine_adaptive.yaml) contains two detectors
 
 The [lamp configuration table](README.md#lamp-configurations) describes the current builds. Preserve the per-lamp YAMLs, relay scripts, and Home Assistant integration unless a change is explicitly approved. Master currently has the Arduino trial with BLE disabled. BS has no BLE proxy, and MS and Comp retain theirs.
 
-Run the [native and ESPHome checks](README.md#run-native-regression-tests) and keep the production and reference YAMLs byte-identical for release verification. The 1.2.12 firmware passed all 570 checks with the expected Comp persistence skip, as well as configuration and compilation for all four lamps. See the [implementation report](docs/change-requests/power-control/IMPLEMENTATION_REPORT.md) and [test protocol](docs/change-requests/power-control/PHYSICAL_TEST_PROTOCOL.md).
+Run the [native and ESPHome checks](README.md#run-native-regression-tests) and keep the production and reference YAMLs byte-identical for release verification. The 1.2.13 firmware passed all 570 checks with the expected Comp persistence skip, as well as configuration and compilation for all four lamps. See the [implementation report](docs/change-requests/wifi-signal/IMPLEMENTATION_REPORT.md) and [test protocol](docs/change-requests/wifi-signal/PHYSICAL_TEST_PROTOCOL.md).
 
 Master can still miss a weak first touch that never crosses the amplitude gate. Near-boundary gestures can change classification as raw readings arrive, and the advisory fields may stay unavailable in normal use. Use a new marked capture to investigate a specific miss before changing thresholds. Follow the deployment authorization in [AGENTS.md](AGENTS.md).

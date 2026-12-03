@@ -125,7 +125,7 @@ Change the lamp names and output filename as needed. The second file collects co
 
 ## Releases and verification
 
-Git tag **`v1.0.1`** marks the source and documentation for firmware **1.2.12**, built from firmware commit `b792787`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
+Git tag **`v1.0.1`** marks the source and documentation for firmware **1.2.13**, built from firmware commit `e3dfadc`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
 
 ```
 sha256sum -c SHA256SUMS
