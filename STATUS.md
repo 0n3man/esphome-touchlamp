@@ -72,3 +72,17 @@
 - The full regression wrapper exited 0 with 570 checks and the expected Comp skip. Results are in `regression/fresh-results/20261202T232506Z-tH0Ewy/`. BS and Comp ESPHome config/compile checks exited 0. Next: finish Master and MS, verify the merged RSSI definitions, and package 1.2.13.
 - All four ESPHome config/compile runs exited 0 and all four merged configs passed the internal RSSI check. Evidence in `regression/wifi-signal-results/`. Next: package with `python3 /tmp/package-wifi-signal.py` and verify archive checksums.
 - Packaged 1.2.13 and verified all five checksums and the incremental diff against 1.2.12. Recheck with `cd release/wifi-signal && sha256sum -c SHA256SUMS`. The next step is a physical web-interface check. No lamp was deployed.
+
+## Guided touch evidence collection
+
+- The 1.2.13 baseline reports the final peak and configured minimum but lacks the signed crossing offset and effective gate. It has no guided test controls. The baseline static reproduction passed.
+- Next: add end-of-gesture crossing fields and the passive, explicitly marked session workflow. Keep detection and threshold recommendations unchanged.
+
+- Implemented signed first and crossing deltas, actual gate, crossing sample time and step, and path in Simple results. Added the opt-in session, guided markers, explicitly marked misses with bounded four-second buffers, and unmarked edge evidence. Six targeted native cases passed on Master and Comp. The adviser and actual thresholds are unchanged.
+- Next: `./run_regression.sh --full` and four-lamp ESPHome validation.
+
+- The first full suite stopped at the OFF gate diagnostic's brittle assertion on the test logger source text. The shared test logger now captures that tag directly, so removed the obsolete textual rewrite while preserving its behavioral assertions. Both OFF gate checks and all six guided checks passed in a focused run. Next: rerun the full wrapper once with the fixed harness.
+- The existing persistence log fixture contained the same source-text assumption. Moved its capture into the shared harness before that suite ran. Firmware was unchanged, and ordinary harness extraction omits this optional logging block.
+- All four ESPHome configs and compiles exited 0, and all four expanded configs expose the guided diagnostic controls. Next: confirm the rerun summary.
+
+- Verification complete. Source `5eddaa6c090c31f6b350364936c98c17ff316e7e`, supplemental test harness fixes through `b96e85d`. The final full wrapper exited 0 with all 576 checks and expected Comp skip. Results in `regression/fresh-results/20261203T141651Z-JDEh4y/`. Four builds and all four expanded checks passed. Next: run `python3 /tmp/package-guided-touch.py` and verify the archive.

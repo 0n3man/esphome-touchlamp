@@ -29,5 +29,6 @@ Each directory retains the original implementation report and physical test prot
 | 1.2.11 | Move engine selectors into Configuration | [Report](selector-categories/IMPLEMENTATION_REPORT.md) | [Protocol](selector-categories/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.12 | Move Touch Power ON Enabled into Controls | [Report](power-control/IMPLEMENTATION_REPORT.md) | [Protocol](power-control/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.13 | Web-only Wi-Fi signal strength | [Report](wifi-signal/IMPLEMENTATION_REPORT.md) | [Protocol](wifi-signal/PHYSICAL_TEST_PROTOCOL.md) |
+| 1.2.14 | Guided touch threshold evidence | [Report](guided-touch/IMPLEMENTATION_REPORT.md) | [Protocol](guided-touch/PHYSICAL_TEST_PROTOCOL.md) |
 
 ECR-001 and First-visit shipped without a separate physical test protocol. Their implementation reports include the available physical validation notes.
