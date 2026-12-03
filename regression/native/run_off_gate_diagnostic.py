@@ -8,11 +8,6 @@ native = Path(__file__).resolve().parent
 subprocess.run([sys.executable, native / "build_harness.py", "master_bedroom_lamp",
                 "--simple-detector", "--capture-reference-logs"], check=True)
 generated = (native / "generated_engine.cpp").read_text()
-needle = 'std::strcmp(tag, "touch_wait") != 0) return;'
-assert needle in generated
-generated = generated.replace(
-    needle, 'std::strcmp(tag, "touch_wait") != 0 && std::strcmp(tag, "touch_simple") != 0) return;'
-)
 source = r'''
 #include "generated_engine.cpp"
 #include <cassert>
