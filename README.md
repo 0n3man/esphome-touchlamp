@@ -1,33 +1,66 @@
 # Touch Lamp
 
-ESPHome firmware for four ESP32-S3 capacitive-touch lamps. The firmware handles touch gestures locally and exposes lamp controls and diagnostics to Home Assistant. A short touch toggles power and a long touch steps through brightness on the three-level lamps. Comp has one powered level.
+I use Home Assistant and had four metal lamps I wanted to make smart. One uses a one-way bulb, and the other three use three-way bulbs. I wanted to control them by touching the lamp. I documented the original [one-way lamp](https://community.home-assistant.io/t/howto-make-a-smart-touch-lamp-with-esp32s3-and-a-relay/670309) and [three-way lamp](https://community.home-assistant.io/t/how-to-make-a-dumb-3-way-bulb-lamp-smart/668281) builds on the Home Assistant Community forum.
 
-The **Simple Engine** is the default. It looks for a sharp signal change in either direction, then uses the return toward the starting level to measure the gesture. The web interface exposes the original adaptive engine, sensitivity sliders, a touch-to-power-on switch, and optional waveform capture. The recommended peak fields are diagnostics. They never change the sensitivity sliders.
+The ESP's touch pin is wired directly to the lamp's metal surface. The lamp acts as a touch electrode. Touching it changes the reading at the ESP pin, and the firmware looks for a pattern that matches a touch. A short touch toggles power. A long touch steps through brightness on the three-way lamps. The Comp lamp has one powered level.
+
+Nearby electrical equipment, including the HVAC system in my home, can affect the readings. That makes it hard to distinguish touches from noise. One of the three-way lamps originally used an ESP32. I switched it to an ESP32-S3 after finding that the S3 gave me stronger touch signals.
+
+I wrote the first version of the firmware. It worked reasonably well, but I had to adjust the touch threshold periodically. I decided to see whether AI could improve it. The first AI-assisted implementation tracked the signal baseline. It did a good job detecting touches once calibrated, but sometimes took more than 10 seconds to find a usable baseline. That version is still available through the **Touch Test - Original Engine** switch in Home Assistant.
+
+After a couple of weeks of testing, I asked AI to build something closer to my first implementation. The resulting **Simple Engine** is now the default. It uses recent readings as a local reference and looks for a sharp change in either direction. Once a touch is detected, it uses the signal's return toward its starting level to measure the gesture.
+
+For one of the three-way lamps, the initial rise of an OFF touch often spanned two readings. **Touch Test - Stepped OFF Rise** lets the next distinct reading confirm a sharp first step if it continues in the same direction and clears the gate. This only applies while the lamp is OFF. With that switch enabled on the one lamp, all four do a good job detecting short touches to turn on.
+
+I also found that touch polarity can reverse. Sometimes the reading rises during a touch, and sometimes it falls. On one lamp, I could reverse the polarity by touching the lamp and a nearby laptop at the same time while both were plugged into the same wall outlet.
+
+The firmware handles touches locally and exposes controls and diagnostics to Home Assistant. The **Touch OFF Minimum Peak** and **Touch ON Minimum Peak** sliders set separate thresholds for the two states. I use the Simple Engine because it responds well to closely spaced touches. I use **Touch Power ON Enabled** on the bedroom lamp to prevent touch-triggered turn-ons at night. Since switching to Simple, I haven't observed noise turn any of the lamps on.
+
+Waveform capture shows what the detector saw during a test. The peak recommendation fields can suggest threshold values once the firmware has enough data. I haven't seen a recommendation on my lamps yet.
+
+I use ESPHome Device Builder on Home Assistant OS. Put the shared package at `/config/esphome/packages/touch_engine_adaptive.yaml`. The lamp-specific YAML files are examples you can adapt to your hardware.
 
 ## Lamp configurations
 
-All four configurations use the `esp32-s3-devkitc-1` board and include [the shared touch engine](packages/touch_engine_adaptive.yaml).
+All four YAML configurations use the `esp32-s3-devkitc-1` board and include [the shared touch engine](packages/touch_engine_adaptive.yaml).
 
 | Configuration | Framework | Touch GPIO | Relay GPIOs | BLE proxy |
-| --- | --- | --- | --- | --- |
+| - | - | - | - | --- |
 | [BS](bs_lamp.yaml) | Arduino | 5 | 7, 9 | Off |
 | [MS](ms_side_touch_lamp.yaml) | Arduino | 5 | 7, 9 | On |
 | [Master](master_bedroom_lamp.yaml) | Arduino | 5 | 7, 9 | Off in the current trial |
 | [Comp](comp_room_lamp.yaml) | ESP-IDF | 13 | 7 | On |
 
-Start with the YAML for your hardware. Review the device name, local network settings and relay wiring before using a configuration on another lamp. Keep the `packages/` directory beside the lamp YAMLs. For a shared-engine-only update, replace `packages/touch_engine_adaptive.yaml` and compile each intended lamp with its own YAML.
+I include a Bluetooth proxy on a couple of lamps to bring nearby devices, such as Govee buttons and thermometer/hygrometers, into Home Assistant. Touch detection works independently of Bluetooth. The proxy could also help with room-level presence detection in the future.
+
+Start with one of the lamp-specific YAML files and adapt it to your hardware. Review the device name, local network settings, and relay wiring before using a configuration on another lamp. For a shared-engine-only update, replace `/config/esphome/packages/touch_engine_adaptive.yaml` and compile each intended lamp with its own YAML.
 
 ## Set up an ESPHome build environment
 
-The production candidate was compiled on Linux with **Python 3.14.4** and **ESPHome 2026.8.1**. You need Bash, Python with virtual environment support, and network access for the initial download of ESPHome and its build toolchains. Run these commands from the checkout or extracted release directory.
+The firmware was compiled on Linux with **Python 3.14.4** and **ESPHome 2026.8.1**. You need Bash, Python with virtual environment support, and network access for the initial toolchain downloads. Run these commands from the checkout or extracted release directory.
 
 ```bash
 python3 -m venv .venv-esphome
-.venv-esphome/bin/python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
+.venv-esphome/bin/python -m pip install -r requirements-esphome.txt
+cp -n secrets.example.yaml secrets.yaml
+.venv-esphome/bin/esphome config master_bedroom_lamp.yaml
+.venv-esphome/bin/esphome compile master_bedroom_lamp.yaml
+```
+
+The example secrets support local build validation. Use your own deployment values in your local `secrets.yaml` when needed. Substitute the YAML for the lamp you want to build.
+
+## Run native regression tests
+
+Use a separate virtual environment and install a C++17-capable `g++` through your system package manager.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
 ```
 
 | Command | When to use it | Checks |
-| --- | --- | ---: |
+| - | - | -: |
 | `./run_regression.sh` | During routine development for a quicker check of core behavior, persistence, responsiveness, and package structure. | 355 |
 | `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 570 |
 
@@ -38,18 +71,21 @@ Both modes check that production YAMLs match the references and write results to
 ## Using the touch controls
 
 - **Touch Power ON Enabled** allows either engine to turn an OFF lamp on by touch. Switching it off still allows Home Assistant control and touches while the lamp is already on.
+
 - **Touch Double Tap Required To Turn On** selects the double-tap behavior. Check the live switch state before comparing touch trials.
+
 - **Touch Test - Stepped OFF Rise** allows a sharp first edge and a confirming second reading to qualify an OFF touch. This is useful on Master. Leave it enabled on Master if it improves turn-ons in your installation.
+
 - **Touch Test - Original Engine** selects the original adaptive detector. Leave it off to use the Simple Engine. In Simple mode, adaptive calibration is paused. Switching to Original starts live reference verification.
 
 In Simple mode, peak recommendations are evaluated while idle at 30-minute intervals. OFF needs 20 accepted gestures and five qualifying below-threshold excursions in OFF. ON needs the same history at each powered brightness level. The firmware leaves a recommendation unavailable when the evidence is insufficient or the peak ranges overlap. History starts fresh at reboot.
 
 ## Diagnostics
 
-All four controls are available with the Simple Engine selected. The lamp web page also shows **Wi-Fi Signal Strength**, refreshed every 30 seconds in dBm. Values closer to zero are stronger. This internal sensor stays on the lamp web page.
+All four controls are available with the Simple Engine selected. With firmware 1.2.13 or later, the lamp web page also shows **Wi-Fi Signal Strength**, refreshed every 30 seconds in dBm. Values closer to zero are stronger. This internal sensor stays on the lamp web page.
 
 | Diagnostic | What it records and when to use it |
-| --- | --- |
+| - | --- |
 | **Calibration Experiment Diagnostics** | Publishes roughly one-second signal summaries, including the raw median, range, and time since the relay changed. Use it to see how the signal settles or drifts. Adaptive calibration stays paused in Simple mode. |
 | **Dump Touch History** | Writes up to about three minutes of one-second summaries to the device log. Use it just after a missed touch or lag episode when waveform capture was off. The summaries can show a sustained shift but may hide the shape of a quick touch. |
 | **Touch Diagnostic Trace** | Logs periodic signal status and `SIMPLE_PEAK_STATS` at the advisory check. Use the accepted and rejected counts by relay state to see whether the lamp has enough observations to recommend an OFF or ON peak minimum. |
@@ -57,11 +93,41 @@ All four controls are available with the Simple Engine selected. The lamp web pa
 
 When collecting a waveform, start the capture before the test and note the approximate time, starting brightness, intended gesture, and observed lamp action. For rapid touches, note their order so the log can be matched to the individual attempts.
 
+## Useful things to know
+
+### Enable ESPHome device logs in Home Assistant
+
+1. In **Settings → Devices & services → ESPHome**, open the lamp's integration options using the gear icon. Enable **Subscribe to logs from the device** and save.
+2. In **Developer tools → Actions**, select **Set logger level** and switch to YAML mode.
+3. Paste this YAML and select **Perform action**.
+
+```yaml
+action: logger.set_level
+data:
+  homeassistant.components.esphome: info
+```
+
+This lets Home Assistant include ESPHome information-level messages in its logs. The action's setting lasts until Home Assistant restarts. [ESPHome log subscription](https://www.home-assistant.io/integrations/esphome/#obtaining-logs-from-the-device) · [Home Assistant Logger](https://www.home-assistant.io/integrations/logger/)
+
+### Capture lamp logs to a file
+
+On Home Assistant OS, I use a terminal with access to the `ha` command and the `/config` directory. This example follows the Core logs, filters them to BS, MS, and Master, and appends each matching line to a separate file.
+
+```sh
+nohup sh -c '
+  ha core logs --follow |
+    awk "/bs-side-touch-lamp|ms-side-touch-lamp|master-bed-touch-lamp/ { print; fflush() }" \
+    >> /config/touch-lamps-level-261203T1718.log
+' > /config/touch-log-capture-status.log 2>&1 &
+```
+
+Change the lamp names and output filename as needed. The second file collects command errors and status messages.
+
 ## Releases and verification
 
 Git tag **`v1.0.1`** marks the source and documentation for firmware **1.2.12**, built from firmware commit `b792787`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
 
-```bash
+```
 sha256sum -c SHA256SUMS
 ```
 
