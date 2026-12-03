@@ -1,7 +1,7 @@
 # Project status
 
-- **Current release:** Git tag `v1.0.1`, firmware `simple-detector-1.2.12-power-control`, firmware source `b792787a1d671caa06da8a043dbb112980d3cfb2`. Simple Engine is the default. The Original Engine remains an opt-in fallback.
-- **Verified:** **570 native and static checks** across 19 suites, including 355 baseline checks and 215 supplemental checks, with one expected Comp persistence skip. ESPHome configuration and compilation passed for BS, MS, Master and Comp with ESPHome 2026.8.1. [Implementation report](docs/change-requests/power-control/IMPLEMENTATION_REPORT.md).
+- **Current firmware on main:** `simple-detector-1.2.13-wifi-signal`, source `e3dfadc4eb6f51e05a93e77f4d3d328b73c06300`. Git tag `v1.0.1` remains the 1.2.12 snapshot. Simple Engine is the default. The Original Engine remains an opt-in fallback.
+- **Verified:** **570 native and static checks** across 19 suites, including 355 baseline checks and 215 supplemental checks, with one expected Comp persistence skip. ESPHome configuration and compilation passed for BS, MS, Master and Comp with ESPHome 2026.8.1. [Implementation report](docs/change-requests/wifi-signal/IMPLEMENTATION_REPORT.md).
 - **Recovery after a VM rebuild:** clone `main`, follow [README.md](README.md), then activate the native virtual environment and run `./run_regression.sh --full`. Set up the separate ESPHome environment and use the dummy secrets template to validate and compile. Restore deployment credentials from your private backup for any later installation.
 - **Next field work:** continue ordinary use on the Simple Engine. Capture annotated misses and observe the advisory fields. See [TASKS.md](TASKS.md).
 
@@ -71,3 +71,4 @@
 
 - The full regression wrapper exited 0 with 570 checks and the expected Comp skip. Results are in `regression/fresh-results/20261202T232506Z-tH0Ewy/`. BS and Comp ESPHome config/compile checks exited 0. Next: finish Master and MS, verify the merged RSSI definitions, and package 1.2.13.
 - All four ESPHome config/compile runs exited 0 and all four merged configs passed the internal RSSI check. Evidence in `regression/wifi-signal-results/`. Next: package with `python3 /tmp/package-wifi-signal.py` and verify archive checksums.
+- Packaged 1.2.13 and verified all five checksums and the incremental diff against 1.2.12. Recheck with `cd release/wifi-signal && sha256sum -c SHA256SUMS`. The next step is a physical web-interface check. No lamp was deployed.
