@@ -53,11 +53,6 @@ int main(int argc, char **argv) {
 subprocess.run([sys.executable, native / "build_harness.py", "bs_lamp",
                 "--capture-reference-logs"], check=True)
 generated = (native / "generated_engine.cpp").read_text()
-needle = 'std::strcmp(tag, "touch_wait") != 0) return;'
-assert needle in generated
-generated = generated.replace(
-    needle, 'std::strcmp(tag, "touch_wait") != 0 && std::strcmp(tag, "touch_persist") != 0) return;'
-)
 with TemporaryDirectory(prefix="touch-persist-status-") as directory:
     work = Path(directory)
     binary = work / "test"

@@ -29,6 +29,7 @@ void capture_reference_log(const char *tag, const char *format, ...) {
       std::strcmp(tag, "touch_v65_fix") != 0 &&
       std::strcmp(tag, "recovery40") != 0 &&
       std::strcmp(tag, "touch_wait") != 0 &&
+      std::strcmp(tag, "touch_persist") != 0 &&
       std::strcmp(tag, "touch_simple") != 0 &&
       std::strcmp(tag, "touch_test") != 0) return;
   char message[512];
