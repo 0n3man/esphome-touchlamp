@@ -86,3 +86,15 @@
 - All four ESPHome configs and compiles exited 0, and all four expanded configs expose the guided diagnostic controls. Next: confirm the rerun summary.
 
 - Verification complete. Source `5eddaa6c090c31f6b350364936c98c17ff316e7e`, supplemental test harness fixes through `b96e85d`. The final full wrapper exited 0 with all 576 checks and expected Comp skip. Results in `regression/fresh-results/20261203T141651Z-JDEh4y/`. Four builds and all four expanded checks passed. Next: run `python3 /tmp/package-guided-touch.py` and verify the archive.
+- Packaged 1.2.14 and verified the archive, its five checksums and incremental diff against 1.2.13. Recheck with `cd release/guided-touch && sha256sum -c SHA256SUMS`. No lamp was deployed and nothing was pushed.
+
+## Peak recommendation progress
+
+- Verified that 1.2.14 exposes rejected counts only through the diagnostic trace. Requested change is a Simple Engine web-only display of progress toward five rejected observations per state, plus a README tuning and guided-session workflow.
+- Next: add passive diagnostics and verify the existing recommendation results and the single-level Comp display.
+
+- Added the internal rejected-sample progress text sensor and documented the tuning and guided-session steps. The adviser still uses the same observations and thresholds. Seven targeted checks passed, including a missing level-2 case and Comp's one-level display.
+- Next: run the full wrapper and all four ESPHome builds, then verify the merged diagnostic settings.
+
+- Source commit `7001907cad7fdf61c5f753eeff7c0580d5c6e4a5`. Full regression passed 577 checks with the expected Comp skip. All expanded ESPHome configurations confirmed the internal diagnostic. BS, Comp, and Master compiled. Next: check the MS compile exit, complete the report, and build the release archive.
+- MS compile exited 0. All four ESPHome checks and builds passed. Evidence is under `regression/advisory-progress-results/`; the full wrapper output is in `regression/fresh-results/20261205T134433Z-KjID71/`. Next: package 1.2.15 with `python3 /tmp/package-advisory-progress.py` and verify its checksums.
