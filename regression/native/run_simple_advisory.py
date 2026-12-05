@@ -38,9 +38,12 @@ int main(int argc, char **argv) {
   unsigned expected = 0;
   for (unsigned relay = 0; relay <= (single ? 1U : 3U); ++relay) {
     feed(2000, relay, 2200);
-    if (!baseline && relay == 0)
+    if (!baseline && relay == 0) {
       assert(touch_rejected_progress == (single ? "OFF 0/5 | ON 0/5" :
           "OFF 0/5 | L1 0/5 | L2 0/5 | L3 0/5"));
+      assert(touch_accepted_progress == (single ? "OFF 0/20 | ON 0/20" :
+          "OFF 0/20 | L1 0/20 | L2 0/20 | L3 0/20"));
+    }
     const unsigned accepted = scenario == "missing_level" && relay == 3 ? 19 : 20;
     for (unsigned i = 0; i < accepted; ++i) pulse(relay, scenario == "overlap" ? 101 : 160, 550);
     expected += accepted;
@@ -51,9 +54,14 @@ int main(int argc, char **argv) {
   }
   auto &off = touch_recommended_off_peak;
   auto &on = touch_recommended_on_peak;
-  if (scenario == "enough")
+  if (scenario == "enough") {
     assert(touch_rejected_progress == (single ? "OFF 5/5 | ON 5/5" :
         "OFF 5/5 | L1 5/5 | L2 5/5 | L3 5/5"));
+    assert(touch_accepted_progress == (single ? "OFF 20/20 | ON 20/20" :
+        "OFF 20/20 | L1 20/20 | L2 20/20 | L3 20/20"));
+  }
+  if (scenario == "missing_level")
+    assert(touch_accepted_progress == "OFF 20/20 | L1 20/20 | L2 20/20 | L3 19/20");
   if (scenario == "missing_level_2_rejects")
     assert(touch_rejected_progress == "OFF 5/5 | L1 5/5 | L2 0/5 | L3 5/5");
   if (!baseline) assert(std::isnan(off.value) && std::isnan(on.value));

@@ -1,4 +1,8 @@
 globals:
+- id: touch_accepted_progress
+  type: std::string
+  restore_value: false
+  initial_value: '"Waiting for Simple Engine"'
 - id: touch_rejected_progress
   type: std::string
   restore_value: false
@@ -390,18 +394,19 @@ interval:
       static uint32_t advisory_onset = 0, advisory_return = 0;
       static bool advisory_returning = false;
       static const bool single_level = std::string("${touch_state_expression}").find("power_switch") != std::string::npos;
-      const auto update_rejected_progress = [&]() {
+      const auto update_peak_progress = [&](unsigned bucket, unsigned target, std::string &status) {
         unsigned progress[4];
         for (unsigned k = 0; k < 4; ++k)
-          progress[k] = std::min<unsigned>(advisory_count[k][1], 5);
-        char status[64];
+          progress[k] = std::min<unsigned>(advisory_count[k][bucket], target);
+        char text[64];
         if (single_level) {
-          snprintf(status, sizeof(status), "OFF %u/5 | ON %u/5", progress[0], progress[1]);
+          snprintf(text, sizeof(text), "OFF %u/%u | ON %u/%u",
+                   progress[0], target, progress[1], target);
         } else {
-          snprintf(status, sizeof(status), "OFF %u/5 | L1 %u/5 | L2 %u/5 | L3 %u/5",
-                   progress[0], progress[1], progress[2], progress[3]);
+          snprintf(text, sizeof(text), "OFF %u/%u | L1 %u/%u | L2 %u/%u | L3 %u/%u",
+                   progress[0], target, progress[1], target, progress[2], target, progress[3], target);
         }
-        id(touch_rejected_progress) = status;
+        status = text;
       };
       const auto record_peak = [&](uint8_t relay, bool accepted, float value) {
         if (relay >= 4) return;
@@ -411,7 +416,9 @@ interval:
         advisory_peaks[relay][bucket][next_peak] = value;
         next_peak = (next_peak + 1) % 64;
         if (size < 64) ++size;
-        if (!accepted && size <= 5) update_rejected_progress();
+        const unsigned target = accepted ? 20 : 5;
+        if (size <= target)
+          update_peak_progress(bucket, target, accepted ? id(touch_accepted_progress) : id(touch_rejected_progress));
       };
       const bool gate_trace = enabled && id(touch_waveform_capture).state;
       if (gate_trace && !gate_trace_active) {
@@ -519,7 +526,8 @@ interval:
       if (!enabled && !enabled_before) return;
       if (!enabled || !enabled_before || relay != last_relay) {
         if (enabled && !enabled_before) {
-          update_rejected_progress();
+          update_peak_progress(0, 20, id(touch_accepted_progress));
+          update_peak_progress(1, 5, id(touch_rejected_progress));
           id(touch_recommended_off_peak).publish_state(advisory_value[0]);
           id(touch_recommended_on_peak).publish_state(advisory_value[1]);
         }
@@ -934,6 +942,15 @@ button:
 
       ESP_LOGI("diag38", "HISTORY REQUEST uptime=%lums", (unsigned long)millis());'
 text_sensor:
+- platform: template
+  name: Touch Peak Advice Accepted Samples
+  id: touch_advice_accepted_samples
+  internal: true
+  entity_category: diagnostic
+  update_interval: 5s
+  lambda: |-
+    if (id(touch_original_engine).state) return {"Simple Engine inactive"};
+    return id(touch_accepted_progress);
 - platform: template
   name: Touch Peak Advice Rejected Samples
   id: touch_advice_rejected_samples
