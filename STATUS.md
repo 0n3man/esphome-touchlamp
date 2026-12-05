@@ -98,3 +98,14 @@
 
 - Source commit `7001907cad7fdf61c5f753eeff7c0580d5c6e4a5`. Full regression passed 577 checks with the expected Comp skip. All expanded ESPHome configurations confirmed the internal diagnostic. BS, Comp, and Master compiled. Next: check the MS compile exit, complete the report, and build the release archive.
 - MS compile exited 0. All four ESPHome checks and builds passed. Evidence is under `regression/advisory-progress-results/`; the full wrapper output is in `regression/fresh-results/20261205T134433Z-KjID71/`. Next: package 1.2.15 with `python3 /tmp/package-advisory-progress.py` and verify its checksums.
+- Packaged 1.2.15 and verified all five checksums and the incremental diff against 1.2.14. Recheck with `cd release/advisory-progress && sha256sum -c SHA256SUMS`. Nothing was deployed or pushed. Finish the existing advisory trial before installing so its RAM history is preserved until then.
+
+## Peak accepted-sample progress
+
+- BS field result reported both recommendations, OFF 95 and ON 78. User lowered the actual OFF slider from 120 to 95 and left ON at 80 for the comparison.
+- Confirmed 1.2.15 displays rejected progress and lacks the matching accepted display. Next: add a web-only accepted progress display and verify existing advisory behavior.
+
+- Added the matching internal accepted progress display, using the same per-level formatting and an accepted target of 20. The README explains both counters. All seven targeted advisory checks passed with the existing threshold results and new accepted-progress assertions. Next: full regression and four ESPHome builds.
+
+- All four ESPHome config checks passed. Expanded config inspection confirmed both progress displays are internal and refresh every five seconds. BS, Comp, and Master compiled. MS compile and the tail of full regression are in progress. Next: check the final exits in `regression/accepted-progress-results` and package 1.2.16 after both pass.
+- Verification complete for firmware commit `ed11434a36f4d52dc38affdf64ae25fa4a7f05c0`. All 577 full regression checks passed with the expected Comp skip. All four ESPHome configs and builds exited 0. Evidence is in `regression/accepted-progress-results/` and `regression/fresh-results/20261205T210839Z-NFpHen/`. Report and protocol are indexed under `docs/change-requests/accepted-progress/`. Next: run `python3 /tmp/package-accepted-progress.py` and verify the archive checksums.

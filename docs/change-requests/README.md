@@ -31,5 +31,6 @@ Each directory retains the original implementation report and physical test prot
 | 1.2.13 | Web-only Wi-Fi signal strength | [Report](wifi-signal/IMPLEMENTATION_REPORT.md) | [Protocol](wifi-signal/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.14 | Guided touch threshold evidence | [Report](guided-touch/IMPLEMENTATION_REPORT.md) | [Protocol](guided-touch/PHYSICAL_TEST_PROTOCOL.md) |
 | 1.2.15 | Web display for rejected peak progress | [Report](advisory-progress/IMPLEMENTATION_REPORT.md) | [Protocol](advisory-progress/PHYSICAL_TEST_PROTOCOL.md) |
+| 1.2.16 | Web display for accepted peak progress | [Report](accepted-progress/IMPLEMENTATION_REPORT.md) | [Protocol](accepted-progress/PHYSICAL_TEST_PROTOCOL.md) |
 
 ECR-001 and First-visit shipped without a separate physical test protocol. Their implementation reports include the available physical validation notes.
