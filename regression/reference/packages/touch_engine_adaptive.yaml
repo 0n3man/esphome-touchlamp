@@ -1,4 +1,8 @@
 globals:
+- id: touch_rejected_progress
+  type: std::string
+  restore_value: false
+  initial_value: '"Waiting for Simple Engine"'
 - id: touch_test_start_requested
   type: bool
   restore_value: false
@@ -385,6 +389,20 @@ interval:
       static float advisory_origin = 0, advisory_peak = 0, advisory_gate = 0;
       static uint32_t advisory_onset = 0, advisory_return = 0;
       static bool advisory_returning = false;
+      static const bool single_level = std::string("${touch_state_expression}").find("power_switch") != std::string::npos;
+      const auto update_rejected_progress = [&]() {
+        unsigned progress[4];
+        for (unsigned k = 0; k < 4; ++k)
+          progress[k] = std::min<unsigned>(advisory_count[k][1], 5);
+        char status[64];
+        if (single_level) {
+          snprintf(status, sizeof(status), "OFF %u/5 | ON %u/5", progress[0], progress[1]);
+        } else {
+          snprintf(status, sizeof(status), "OFF %u/5 | L1 %u/5 | L2 %u/5 | L3 %u/5",
+                   progress[0], progress[1], progress[2], progress[3]);
+        }
+        id(touch_rejected_progress) = status;
+      };
       const auto record_peak = [&](uint8_t relay, bool accepted, float value) {
         if (relay >= 4) return;
         const unsigned bucket = accepted ? 0 : 1;
@@ -393,6 +411,7 @@ interval:
         advisory_peaks[relay][bucket][next_peak] = value;
         next_peak = (next_peak + 1) % 64;
         if (size < 64) ++size;
+        if (!accepted && size <= 5) update_rejected_progress();
       };
       const bool gate_trace = enabled && id(touch_waveform_capture).state;
       if (gate_trace && !gate_trace_active) {
@@ -403,7 +422,7 @@ interval:
       gate_trace_active = gate_trace;
       const uint8_t relay = (uint8_t) ${touch_state_expression};
       const bool test_active = enabled && id(touch_test_session).state;
-      static const uint8_t test_steps = std::string("${touch_state_expression}").find("power_switch") != std::string::npos ? 3 : 5;
+      const uint8_t test_steps = single_level ? 3 : 5;
       static bool test_was_active = false;
       static uint32_t test_cycle = 0, test_marked_at = 0, last_test_edge = 0;
       static uint8_t test_step = 0, test_relay = 0, test_matches = 0, test_on_levels = 0;
@@ -500,6 +519,7 @@ interval:
       if (!enabled && !enabled_before) return;
       if (!enabled || !enabled_before || relay != last_relay) {
         if (enabled && !enabled_before) {
+          update_rejected_progress();
           id(touch_recommended_off_peak).publish_state(advisory_value[0]);
           id(touch_recommended_on_peak).publish_state(advisory_value[1]);
         }
@@ -579,9 +599,8 @@ interval:
       }
       if (direction == 0 && advisory_sign == 0 && now - advisory_last >= 1800000UL) {
         advisory_last = now;
-        const bool single = std::string("${touch_state_expression}").find("power_switch") != std::string::npos;
         for (unsigned group = 0; group < 2; ++group) {
-          const unsigned first = group ? 1 : 0, last = group ? (single ? 1 : 3) : 0;
+          const unsigned first = group ? 1 : 0, last = group ? (single_level ? 1 : 3) : 0;
           float low = 40.0f, high = group ? 150.0f : 200.0f;
           bool enough = true;
           for (unsigned k = first; k <= last; ++k) {
@@ -915,6 +934,15 @@ button:
 
       ESP_LOGI("diag38", "HISTORY REQUEST uptime=%lums", (unsigned long)millis());'
 text_sensor:
+- platform: template
+  name: Touch Peak Advice Rejected Samples
+  id: touch_advice_rejected_samples
+  internal: true
+  entity_category: diagnostic
+  update_interval: 5s
+  lambda: |-
+    if (id(touch_original_engine).state) return {"Simple Engine inactive"};
+    return id(touch_rejected_progress);
 - platform: template
   name: Touch State
   internal: true

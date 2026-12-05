@@ -62,9 +62,9 @@ python -m pip install 'PyYAML==6.0.4' 'pytest==9.2.0'
 | Command | When to use it | Checks |
 | - | - | -: |
 | `./run_regression.sh` | During routine development for a quicker check of core behavior, persistence, responsiveness, and package structure. | 355 |
-| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 576 |
+| `./run_regression.sh --full` | Before a release or when changing gesture detection, diagnostics, calibration, or replay behavior. Also use it to verify a rebuilt checkout. | 577 |
 
-The full run includes the baseline and 221 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
+The full run includes the baseline and 222 supplemental checks. The [bundled waveform fixtures](regression/fixtures/waveforms/README.md) provide the data needed by the field replays in a fresh clone. Use `./run_regression.sh --help` to list individual suites.
 
 Both modes check that production YAMLs match the references and write results to `regression/fresh-results/`. Run suites serially because the native harness shares generated files. One Comp persistence skip is expected. ESPHome compilation and physical lamp testing are separate from this wrapper.
 
@@ -93,13 +93,31 @@ All four controls are available with the Simple Engine selected. With firmware 1
 
 When collecting a waveform, start the capture before the test and note the approximate time, starting brightness, intended gesture, and observed lamp action. For rapid touches, note their order so the log can be matched to the individual attempts.
 
-### Guided threshold testing
+## Tune peak thresholds with a guided session
 
-Enable **Touch Test Session** in Diagnostics while using the Simple Engine. For guided cycles, leave **Touch Power ON Enabled** on and **Double Tap** off. Start from OFF and press **Start Touch Test Cycle** just before your first short touch. Before each subsequent touch, press **Mark Next Test Touch**, then perform the gesture. Wait for the lamp to respond before marking the next attempt.
+### Start with working thresholds
 
-On a three-level lamp, do one short touch from OFF, one long touch at each brightness level, then one short touch to turn it OFF. On Comp, use short, long, short. If a touch gets no action, press **Missed Test Touch** promptly. The log includes up to about four seconds of readings from immediately before the button press. Restart the cycle from OFF if a missed touch leaves the lamp at the wrong level.
+For a new setup, start at **Touch OFF Minimum Peak = 90** and **Touch ON Minimum Peak = 50**. Existing lamps restore their saved values. If your current settings already work well, write them down before experimenting.
 
-Leave the session on between cycles to collect ordinary operation and quiet-period evidence. For an initial comparison, aim for about ten cycles spread across the day and two quiet windows between midnight and 5 a.m. Turn the session off when you finish. The grouped `touch_test` entries and `touch_simple` results are intended for offline evaluation. The session does not change sliders or issue lamp actions. Preserve Home Assistant timestamps and note any intentional overnight use or automation.
+- If intentional touches consistently miss **at onset**, lower the slider for the lamp's starting state one increment at a time. OFF changes in steps of 5 and ON in steps of 2. If the log shows the touch cleared the gate and was rejected for duration, lowering the slider won't fix that rejection.
+- If the lamp turns on without a touch, raise **Touch OFF Minimum Peak** one increment at a time. For unwanted touch actions while the lamp is already on, adjust **Touch ON Minimum Peak**.
+- Once ordinary touches work reliably, leave the sliders fixed while collecting test data.
+
+### Run a guided touch session
+
+Enable **Touch Test Session** in Diagnostics with the Simple Engine selected. Leave **Touch Power ON Enabled** on and **Double Tap** off for the guided cycles. Start with the lamp OFF and press **Start Touch Test Cycle** just before the first short touch. Press **Mark Next Test Touch** before each subsequent touch. Wait for the lamp's action before marking the next attempt.
+
+On a three-level lamp, do one short touch from OFF, one long touch at each brightness level, then one short touch to turn it OFF. On Comp, use short, long, short. If a touch produces no action, press **Missed Test Touch** promptly to record up to four seconds of preceding samples. If a miss or wrong action leaves the lamp at the wrong level, return to OFF and start a fresh cycle.
+
+For an initial comparison, aim for about ten cycles spaced through the day and two quiet windows between midnight and 5 a.m. The lamp works normally between cycles. Keep the `touch_test` and `touch_simple` entries with their Home Assistant timestamps and note any intentional use overnight. Turn the session off when you finish collecting. These labels help with offline analysis.
+
+### Read the advisory and try a recommendation
+
+The Simple Engine's built-in adviser accumulates evidence during ordinary use and during guided sessions. It uses its own detection data. The guided markers and misses are available for offline analysis. The adviser needs **20 accepted and 5 qualifying rejected observations** in OFF for an OFF suggestion, and in **each** ON brightness level for a shared ON suggestion. It evaluates the data while idle at intervals of at least 30 minutes, and the history clears on reboot.
+
+Check **Touch Peak Advice Rejected Samples** on the lamp's ESPHome web page. For example, **L2 0/5** means level 2 still needs five qualifying rejected signals. Give that level some undisturbed time in normal use. A quiet level may take longer to accumulate the count. A completed count also needs enough accepted touches and enough separation between their peaks and the rejected peaks. Touch Diagnostic Trace is optional and adds the exact advisory counts to the log.
+
+If a recommendation appears, write down the old slider setting and try the recommendation manually. Change one slider at a time and repeat normal touches and idle observation. Restore the previous value if reliability worsens. The adviser leaves the thresholds under your control.
 
 ## Useful things to know
 

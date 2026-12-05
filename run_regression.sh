@@ -66,7 +66,7 @@ for suite in "$@"; do
  reference-correction) expected=13; cmd=("$python_bin" -u native/run_reference_correction.py);;
  first-visit) expected=15; cmd=("$python_bin" -u native/run_first_visit.py);;
  off-follow-through) expected=10; cmd=("$python_bin" -u native/run_off_follow_through.py);;
- simple-advisory) expected=6; cmd=("$python_bin" -u native/run_simple_advisory.py);;
+ simple-advisory) expected=7; cmd=("$python_bin" -u native/run_simple_advisory.py);;
  engine-isolation) expected=3; cmd=("$python_bin" -u native/run_engine_isolation.py);;
  entity-categories) expected=4; cmd=("$python_bin" -u native/run_entity_categories.py);;
  guided-touch) expected=6; cmd=("$python_bin" -u native/run_guided_touch.py);;
