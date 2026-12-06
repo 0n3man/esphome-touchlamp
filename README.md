@@ -78,7 +78,7 @@ Both modes check that production YAMLs match the references and write results to
 
 - **Touch Test - Original Engine** selects the original adaptive detector. Leave it off to use the Simple Engine. In Simple mode, adaptive calibration is paused. Switching to Original starts live reference verification.
 
-In Simple mode, peak recommendations are evaluated while idle at 30-minute intervals. OFF needs 20 accepted gestures and five qualifying below-threshold excursions in OFF. ON needs the same history at each powered brightness level. The firmware leaves a recommendation unavailable when the evidence is insufficient or the peak ranges overlap. History starts fresh at reboot.
+In Simple mode, peak recommendations are evaluated while idle at least 30 minutes apart. Each state needs 20 accepted gestures plus either five qualifying rejected signals or four cumulative hours of measured idle time. OFF uses its own state. ON needs enough data at each powered brightness level. The adviser also needs a margin between noise and weaker accepted touches. History clears on reboot.
 
 ## Diagnostics
 
@@ -113,9 +113,13 @@ For an initial comparison, aim for about ten cycles spaced through the day and t
 
 ### Read the advisory and try a recommendation
 
-The Simple Engine's built-in adviser accumulates evidence during ordinary use and during guided sessions. It uses its own detection data. The guided markers and misses are available for offline analysis. The adviser needs **20 accepted and 5 qualifying rejected observations** in OFF for an OFF suggestion, and in **each** ON brightness level for a shared ON suggestion. It evaluates the data while idle at intervals of at least 30 minutes, and the history clears on reboot.
+The Simple Engine collects evidence during ordinary use with **Touch Test Session** off. A guided session adds labels for offline analysis. Use these diagnostics on the lamp's ESPHome web page to see which levels still need evidence.
 
-Check **Touch Peak Advice Accepted Samples** and **Touch Peak Advice Rejected Samples** on the lamp's ESPHome web page. For example, **L2 18/20** means level 2 needs two more accepted touches. **L2 0/5** in the rejected display means it still needs five qualifying rejected signals. Give that level some undisturbed time in normal use. A quiet level may take longer to accumulate the count. A completed count also needs enough accepted touches and enough separation between their peaks and the rejected peaks. Touch Diagnostic Trace is optional and adds the exact advisory counts to the log.
+- **Touch Peak Advice Accepted Samples** shows progress toward 20 touches per state. **L2 18/20** means two more accepted touches at level 2.
+- **Touch Peak Advice Rejected Samples** shows progress toward five qualifying rejects per state.
+- **Touch Peak Active Time Remaining** shows the idle minutes still needed when a state has fewer than five rejects. **L2 45 min** means leave level 2 on and undisturbed for roughly another 45 minutes. Minutes accumulate across visits, and the display shows zero after four measured idle hours or five qualifying rejects. Comp has just OFF and ON.
+
+Give each level that still needs minutes some undisturbed time, preferably including an overnight period if practical. The timer pauses during settling or touch activity. Even with all counts complete, the adviser needs enough separation between the measured noise and accepted peaks to suggest a value. **Touch Diagnostic Trace** logs exact sample counts, idle minutes, and the measured idle peak at the next advisory check.
 
 If a recommendation appears, write down the old slider setting and try the recommendation manually. Change one slider at a time and repeat normal touches and idle observation. Restore the previous value if reliability worsens. The adviser leaves the thresholds under your control.
 

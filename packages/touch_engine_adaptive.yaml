@@ -1,4 +1,8 @@
 globals:
+- id: touch_active_time_remaining
+  type: std::array<unsigned, 4>
+  restore_value: false
+  initial_value: '{240, 240, 240, 240}'
 - id: touch_accepted_progress
   type: std::string
   restore_value: false
@@ -385,6 +389,14 @@ interval:
       static float simple_last_peak = 0.0f;
       const bool enabled = !id(touch_original_engine).state && !id(touch_disabled).state;
       // Keep advisory measurements separate from the detector's action state.
+      static constexpr uint32_t quiet_target_ms = 4 * 60 * 60 * 1000UL;
+      static uint32_t quiet_ms[4] = {}, previous_tick = now;
+      static float quiet_peak[4] = {};
+      static bool previous_quiet = false;
+      const bool was_quiet = previous_quiet;
+      const uint32_t tick_elapsed = now - previous_tick;
+      previous_tick = now;
+      previous_quiet = false;
       static float advisory_peaks[4][2][64] = {};
       static uint8_t advisory_count[4][2] = {}, advisory_next[4][2] = {};
       static uint32_t advisory_last = now;
@@ -416,6 +428,7 @@ interval:
         advisory_peaks[relay][bucket][next_peak] = value;
         next_peak = (next_peak + 1) % 64;
         if (size < 64) ++size;
+        if (!accepted && size == 5) id(touch_active_time_remaining)[relay] = 0;
         const unsigned target = accepted ? 20 : 5;
         if (size <= target)
           update_peak_progress(bucket, target, accepted ? id(touch_accepted_progress) : id(touch_rejected_progress));
@@ -598,6 +611,9 @@ interval:
           advisory_return = now;
         } else if (now - advisory_return >= 250) {
           const uint32_t duration = advisory_return - advisory_onset;
+          // Even a brief excursion can bound idle noise without counting as a reject.
+          if (now - settle_started >= 2000 && !test_pending && !id(bs_hand_contact).state)
+            quiet_peak[relay] = fmaxf(quiet_peak[relay], advisory_peak);
           if (duration >= minimum_duration && duration <= 3000 &&
               (relay != 0 || duration < short_limit)) {
             record_peak(relay, false, advisory_peak);
@@ -614,9 +630,10 @@ interval:
           for (unsigned k = first; k <= last; ++k) {
             const unsigned accepted = advisory_count[k][0], rejected = advisory_count[k][1];
             if (id(bs_touch_diagnostics).state)
-              ESP_LOGI("touch_advisory", "SIMPLE_PEAK_STATS relay=%u accepted=%u rejected=%u",
-                       k, accepted, rejected);
-            if (accepted < 20 || rejected < 5) {
+              ESP_LOGI("touch_advisory", "SIMPLE_PEAK_STATS relay=%u accepted=%u rejected=%u idle_minutes=%lu idle_peak=%.1f",
+                       k, accepted, rejected, (unsigned long)(quiet_ms[k] / 60000), quiet_peak[k]);
+            const bool quiet_ready = quiet_ms[k] >= quiet_target_ms;
+            if (accepted < 20 || (rejected < 5 && !quiet_ready)) {
               enough = false;
               continue;
             }
@@ -625,7 +642,9 @@ interval:
             std::sort(ordered, ordered + accepted);
             high = fminf(high, 0.75f * fminf(ordered[(accepted - 1) / 10], ordered[0] + 10.0f));
             const float *rejected_peaks = advisory_peaks[k][1];
-            low = fmaxf(low, *std::max_element(rejected_peaks, rejected_peaks + rejected) + 15.0f);
+            if (rejected)
+              low = fmaxf(low, *std::max_element(rejected_peaks, rejected_peaks + rejected) + 15.0f);
+            if (quiet_ready) low = fmaxf(low, quiet_peak[k] + 15.0f);
           }
           const float increment = group ? 2.0f : 5.0f;
           const float rounded = ceilf(low / increment) * increment;
@@ -741,6 +760,16 @@ interval:
             onset = now;
             falling = returning = false;
             return;
+          }
+        }
+        if (!away && !edge_pending && !pending_tap && advisory_sign == 0 && !test_pending &&
+            !id(bs_hand_contact).state && samples >= 6 && age >= 300 && now - settle_started >= 2000) {
+          quiet_peak[relay] = fmaxf(quiet_peak[relay], fabsf(raw - preview));
+          previous_quiet = true;
+          if (was_quiet && tick_elapsed <= 250 && quiet_ms[relay] < quiet_target_ms) {
+            quiet_ms[relay] = std::min(quiet_target_ms, quiet_ms[relay] + tick_elapsed);
+            if (advisory_count[relay][1] < 5)
+              id(touch_active_time_remaining)[relay] = (quiet_target_ms - quiet_ms[relay] + 59999) / 60000;
           }
         }
         history[next] = raw;
@@ -942,6 +971,24 @@ button:
 
       ESP_LOGI("diag38", "HISTORY REQUEST uptime=%lums", (unsigned long)millis());'
 text_sensor:
+- platform: template
+  name: Touch Peak Active Time Remaining
+  id: touch_peak_active_time_remaining
+  internal: true
+  entity_category: diagnostic
+  update_interval: 5s
+  lambda: |-
+    if (id(touch_original_engine).state) return {"Simple Engine inactive"};
+    if (id(touch_disabled).state) return {"Touch disabled"};
+    const auto &minutes = id(touch_active_time_remaining);
+    const bool single_level = std::string("${touch_state_expression}").find("power_switch") != std::string::npos;
+    char text[72];
+    if (single_level)
+      snprintf(text, sizeof(text), "OFF %u min | ON %u min", minutes[0], minutes[1]);
+    else
+      snprintf(text, sizeof(text), "OFF %u min | L1 %u min | L2 %u min | L3 %u min",
+               minutes[0], minutes[1], minutes[2], minutes[3]);
+    return {std::string(text)};
 - platform: template
   name: Touch Peak Advice Accepted Samples
   id: touch_advice_accepted_samples
