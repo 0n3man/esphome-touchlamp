@@ -16,7 +16,7 @@ I also found that touch polarity can reverse. Sometimes the reading rises during
 
 The firmware handles touches locally and exposes controls and diagnostics to Home Assistant. The **Touch OFF Minimum Peak** and **Touch ON Minimum Peak** sliders set separate thresholds for the two states. I use the Simple Engine because it responds well to closely spaced touches. I use **Touch Power ON Enabled** on the bedroom lamp to prevent touch-triggered turn-ons at night. Since switching to Simple, I haven't observed noise turn any of the lamps on.
 
-Waveform capture shows what the detector saw during a test. The peak recommendation fields can suggest threshold values once the firmware has enough data. I haven't seen a recommendation on my lamps yet.
+Waveform capture shows what the detector saw during a test. The peak recommendation fields can suggest threshold values once the firmware has enough data. In testing, BS produced both recommendations.
 
 I use ESPHome Device Builder on Home Assistant OS. Put the shared package at `/config/esphome/packages/touch_engine_adaptive.yaml`. The lamp-specific YAML files are examples you can adapt to your hardware.
 
@@ -25,7 +25,7 @@ I use ESPHome Device Builder on Home Assistant OS. Put the shared package at `/c
 All four YAML configurations use the `esp32-s3-devkitc-1` board and include [the shared touch engine](packages/touch_engine_adaptive.yaml).
 
 | Configuration | Framework | Touch GPIO | Relay GPIOs | BLE proxy |
-| - | - | - | - | --- |
+| - | - | - | - | - |
 | [BS](bs_lamp.yaml) | Arduino | 5 | 7, 9 | Off |
 | [MS](ms_side_touch_lamp.yaml) | Arduino | 5 | 7, 9 | On |
 | [Master](master_bedroom_lamp.yaml) | Arduino | 5 | 7, 9 | Off in the current trial |
@@ -85,7 +85,7 @@ In Simple mode, peak recommendations are evaluated while idle at least 30 minute
 All four controls are available with the Simple Engine selected. With firmware 1.2.13 or later, the lamp web page also shows **Wi-Fi Signal Strength**, refreshed every 30 seconds in dBm. Values closer to zero are stronger. This internal sensor stays on the lamp web page.
 
 | Diagnostic | What it records and when to use it |
-| - | --- |
+| - | - |
 | **Calibration Experiment Diagnostics** | Publishes roughly one-second signal summaries, including the raw median, range, and time since the relay changed. Use it to see how the signal settles or drifts. Adaptive calibration stays paused in Simple mode. |
 | **Dump Touch History** | Writes up to about three minutes of one-second summaries to the device log. Use it just after a missed touch or lag episode when waveform capture was off. The summaries can show a sustained shift but may hide the shape of a quick touch. |
 | **Touch Diagnostic Trace** | Logs periodic signal status and `SIMPLE_PEAK_STATS` at the advisory check. Use the accepted and rejected counts by relay state to see whether the lamp has enough observations to recommend an OFF or ON peak minimum. |
@@ -100,16 +100,18 @@ When collecting a waveform, start the capture before the test and note the appro
 For a new setup, start at **Touch OFF Minimum Peak = 90** and **Touch ON Minimum Peak = 50**. Existing lamps restore their saved values. If your current settings already work well, write them down before experimenting.
 
 - If intentional touches consistently miss **at onset**, lower the slider for the lamp's starting state one increment at a time. OFF changes in steps of 5 and ON in steps of 2. If the log shows the touch cleared the gate and was rejected for duration, lowering the slider won't fix that rejection.
+
 - If the lamp turns on without a touch, raise **Touch OFF Minimum Peak** one increment at a time. For unwanted touch actions while the lamp is already on, adjust **Touch ON Minimum Peak**.
+
 - Once ordinary touches work reliably, leave the sliders fixed while collecting test data.
 
 ### Run a guided touch session
 
 Enable **Touch Test Session** in Diagnostics with the Simple Engine selected. Leave **Touch Power ON Enabled** on and **Double Tap** off for the guided cycles. Start with the lamp OFF and press **Start Touch Test Cycle** just before the first short touch. Press **Mark Next Test Touch** before each subsequent touch. Wait for the lamp's action before marking the next attempt.
 
-On a three-level lamp, do one short touch from OFF, one long touch at each brightness level, then one short touch to turn it OFF. On Comp, use short, long, short. If a touch produces no action, press **Missed Test Touch** promptly to record up to four seconds of preceding samples. If a miss or wrong action leaves the lamp at the wrong level, return to OFF and start a fresh cycle.
+On a three-level lamp, do one short touch from OFF, one long touch at each brightness level, then one short touch to turn it OFF. On a single-level lamp such as Comp, use short, long, short. A long touch on Comp can be accepted without changing the lamp output. If an intended touch is actually missed, press **Missed Test Touch** promptly to record up to four seconds of preceding samples. If a miss or wrong action leaves the lamp at the wrong level, return to OFF and start a fresh cycle.
 
-For an initial comparison, aim for about ten cycles spaced through the day and two quiet windows between midnight and 5 a.m. The lamp works normally between cycles. Keep the `touch_test` and `touch_simple` entries with their Home Assistant timestamps and note any intentional use overnight. Turn the session off when you finish collecting. These labels help with offline analysis.
+For an initial comparison, aim for about ten cycles spaced through the day and two quiet windows between midnight and 5 a.m. The lamp works normally between cycles. Keep the `touch_test` and `touch_simple` entries with their Home Assistant timestamps and note any intentional use overnight. Turn the session off when you finish collecting. These labels are helpful if you collect the logs during the test and do offline analysis.
 
 ### Read the advisory and try a recommendation
 
@@ -128,7 +130,9 @@ If a recommendation appears, write down the old slider setting and try the recom
 ### Enable ESPHome device logs in Home Assistant
 
 1. In **Settings → Devices & services → ESPHome**, open the lamp's integration options using the gear icon. Enable **Subscribe to logs from the device** and save.
+
 2. In **Developer tools → Actions**, select **Set logger level** and switch to YAML mode.
+
 3. Paste this YAML and select **Perform action**.
 
 ```yaml
@@ -155,7 +159,7 @@ Change the lamp names and output filename as needed. The second file collects co
 
 ## Releases and verification
 
-Git tag **`v1.0.1`** marks the source and documentation for firmware **1.2.13**, built from firmware commit `e3dfadc`. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
+Git tag **`v1.0.2`** marks the source and documentation for firmware **1.2.17**, built from firmware commit `bf62d83`. See the [1.2.17 implementation report](docs/change-requests/quiet-time/IMPLEMENTATION_REPORT.md) for verification and field test details. The complete release ZIP includes all four YAMLs, the shared package, the incremental diff, build and regression evidence, an implementation report, and physical test instructions. Verify the downloaded files from the directory containing the release's `SHA256SUMS`.
 
 ```
 sha256sum -c SHA256SUMS

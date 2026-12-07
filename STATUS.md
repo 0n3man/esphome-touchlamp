@@ -118,3 +118,8 @@
 - Source committed locally as `bf62d8393d52aa7fc79316e03852414f70f263f8`. Preserved unrelated local README edits and kept them outside the release commit. Added report and test protocol drafts. BS and Comp built successfully. Next: run the expanded sensor check after all configs are generated, then collect remaining results.
 - Expanded configurations passed for all four lamps. Confirmed source, regression reference, and isolated build-stage packages match. Master compiled and MS is building. The full native wrapper has reached reference-correction replay. Next: verify both final exits and archive results.
 - All 577 full regression checks passed with the expected Comp skip. All four ESPHome configs and compiles passed. Evidence is under `regression/quiet-time-results/` and `regression/fresh-results/20261206T182319Z-uZJ40R/`. Reports are indexed in `docs/change-requests/`. Next: run `python3 /tmp/package-quiet-time.py` and verify release checksums.
+- Packaged and verified 1.2.17. All five checksums passed. The incremental patch reproduced all five source changes against the verified 1.2.16 archive. Recheck with `cd release/quiet-time && sha256sum -c SHA256SUMS`. No deployment or push. Physical follow-up is to monitor a zero-reject state through four measured idle hours and compare normal-use performance.
+
+## GitHub v1.0.2
+
+- GitHub `main` can fast-forward to the verified 1.2.17 source. The release docs identify the new tag and the README uses repository-relative links and copyable build and logging commands. Next: publish the branch and annotated tag atomically with `git push --atomic origin HEAD:refs/heads/main refs/tags/v1.0.2`, then compare the remote refs.
