@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ ! -r secrets.yaml ]]; then
+    printf '%s\n' 'Missing secrets.yaml. Copy secrets.example.yaml to secrets.yaml for local validation.' >&2
+    exit 1
+fi
+
+for lamp in comp_room_lamp.yaml bs_lamp.yaml ms_side_touch_lamp.yaml master_bedroom_lamp.yaml; do
+    .venv-esphome/bin/esphome config "$lamp"
+done

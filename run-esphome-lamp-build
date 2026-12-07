@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ ! -r secrets.yaml ]]; then
+    printf '%s\n' 'Missing secrets.yaml. Copy secrets.example.yaml to secrets.yaml for local compilation.' >&2
+    exit 1
+fi
+
+mkdir -p regression/compile-results
+for lamp in comp_room_lamp.yaml bs_lamp.yaml ms_side_touch_lamp.yaml master_bedroom_lamp.yaml; do
+    .venv-esphome/bin/esphome compile "$lamp" 2>&1 |
+        tee "regression/compile-results/${lamp%.yaml}.txt"
+done
